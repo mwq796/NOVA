@@ -1,0 +1,45 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Project Explorer</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#ffffff;width:1100px;font-family:Consolas,"Courier New",monospace}
+.window{width:1100px;border:1px solid #1c2733;border-radius:8px;overflow:hidden;background:#0c1117}
+.bar{height:42px;background:#161e27;border-bottom:1px solid #2b3947;display:flex;align-items:center;padding:0 14px;font-family:Arial,sans-serif;font-size:14px;color:#c9d6e3}
+.dots{display:flex;gap:7px;margin-right:14px} .dot{width:11px;height:11px;border-radius:50%}
+.r{background:#ff5f57} .y{background:#febc2e} .g{background:#28c840}
+.title{font-weight:bold;color:#1f4e79} .sub{color:#7f93a8;margin-left:10px;font-weight:normal}
+.body{padding:16px 20px 18px 20px;font-size:14px;line-height:22px;color:#cfd8e3;white-space:normal;overflow:hidden}
+.tline{min-height:22px;white-space:pre}
+.cmd{color:#7ee787;font-weight:bold}
+.err{color:#ff7b72}
+.ok{color:#7ee787}
+</style></head><body><div class="window"><div class="bar"><div class="dots"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span></div><span class="title">Project Explorer</span><span class="sub">NOVA project structure</span></div><div class="body"><div class="tline ">NOVA/</div>
+<div class="tline ">|-- docker-compose.yml</div>
+<div class="tline ">|-- .env.example</div>
+<div class="tline ">|-- start-backend.bat</div>
+<div class="tline ">|-- start-frontend.bat</div>
+<div class="tline ">|-- backend/</div>
+<div class="tline ">|   |-- Dockerfile</div>
+<div class="tline ">|   |-- requirements.txt</div>
+<div class="tline ">|   `-- app/</div>
+<div class="tline ">|       |-- main.py</div>
+<div class="tline ">|       |-- models.py</div>
+<div class="tline ">|       |-- schemas.py</div>
+<div class="tline ">|       |-- database.py</div>
+<div class="tline ">|       |-- security.py</div>
+<div class="tline ">|       |-- permissions.py</div>
+<div class="tline ">|       |-- audit.py</div>
+<div class="tline ">|       `-- routers/  (auth, announcements, events, articles, bookmarks, sparrows, admin)</div>
+<div class="tline ">|-- frontend/</div>
+<div class="tline ">|   |-- Dockerfile</div>
+<div class="tline ">|   |-- nginx.conf</div>
+<div class="tline ">|   |-- package.json</div>
+<div class="tline ">|   |-- vite.config.js</div>
+<div class="tline ">|   `-- src/</div>
+<div class="tline ">|       |-- App.jsx</div>
+<div class="tline ">|       |-- api.js</div>
+<div class="tline ">|       |-- components/  (AdminLayout, LoginPage, ui/)</div>
+<div class="tline ">|       `-- pages/  (Dashboard, Users, Announcements, Events, Articles, Sparrows, Audit, Settings)</div>
+<div class="tline ">`-- db/</div>
+<div class="tline ">    |-- init.sql</div>
+<div class="tline ">    |-- migrate_phase7.sql</div>
+<div class="tline ">    `-- migrate_phase8.sql</div></div></div></body></html>

@@ -1,0 +1,69 @@
+<!doctype html><html><head><meta charset="utf-8"><title>docker-compose.yml</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#ffffff;font-family:Consolas,"Courier New",monospace;width:1100px}
+.window{width:1100px;border:1px solid #cfd8e3;border-radius:8px;overflow:hidden;background:#fff}
+.bar{height:42px;background:linear-gradient(#f7f9fc,#e9eef5);border-bottom:1px solid #cfd8e3;display:flex;align-items:center;padding:0 14px;font-family:Arial,sans-serif;font-size:14px;color:#3b4a5a}
+.dots{display:flex;gap:7px;margin-right:14px} .dot{width:11px;height:11px;border-radius:50%}
+.r{background:#ff5f57} .y{background:#febc2e} .g{background:#28c840}
+.file{font-weight:bold;color:#1f4e79} .sub{color:#7a8796;margin-left:10px;font-weight:normal}
+.body{padding:12px 0 14px 0;font-size:16px;line-height:1.55;background:#fff}
+.line{display:flex;min-height:1.55em}
+.ln{width:52px;flex:0 0 52px;text-align:right;padding-right:12px;color:#a3adba;user-select:none}
+.cd{white-space:pre-wrap;overflow-wrap:anywhere;padding-right:16px;color:#24292f}
+.kw{color:#0550ae;font-weight:bold} .str{color:#a31515} .com{color:#22863a;font-style:italic} .key{color:#1f4e79;font-weight:bold}
+</style></head><body><div class="window"><div class="bar"><div class="dots"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span></div><span class="file">docker-compose.yml</span><span class="sub">services, volume and network</span></div><div class="body"><div class="line"><div class="ln">1</div><div class="cd"><span class="key">services</span>:</div></div>
+<div class="line"><div class="ln">2</div><div class="cd">  <span class="com"># PostgreSQL 16 database container with persistent volume and health check</span><span class="com"># PostgreSQL 16 database container with persistent volume and health check</span></div></div>
+<div class="line"><div class="ln">3</div><div class="cd">  <span class="key">db</span>:</div></div>
+<div class="line"><div class="ln">4</div><div class="cd">    <span class="key">image</span>: postgres:16-alpine</div></div>
+<div class="line"><div class="ln">5</div><div class="cd">    <span class="key">container_name</span>: nova_db</div></div>
+<div class="line"><div class="ln">6</div><div class="cd">    <span class="key">environment</span>:</div></div>
+<div class="line"><div class="ln">7</div><div class="cd">      <span class="key">POSTGRES_USER</span>: ${POSTGRES_USER:-nova}</div></div>
+<div class="line"><div class="ln">8</div><div class="cd">      <span class="key">POSTGRES_PASSWORD</span>: ${POSTGRES_PASSWORD:-nova_secret}</div></div>
+<div class="line"><div class="ln">9</div><div class="cd">      <span class="key">POSTGRES_DB</span>: ${POSTGRES_DB:-nova}</div></div>
+<div class="line"><div class="ln">10</div><div class="cd">    <span class="key">volumes</span>:</div></div>
+<div class="line"><div class="ln">11</div><div class="cd">      - nova_pgdata:/var/lib/postgresql/data</div></div>
+<div class="line"><div class="ln">12</div><div class="cd">      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro</div></div>
+<div class="line"><div class="ln">13</div><div class="cd">    <span class="key">healthcheck</span>:</div></div>
+<div class="line"><div class="ln">14</div><div class="cd">      <span class="key">test</span>: [<span class="str">"CMD-SHELL"</span>, <span class="str">"pg_isready -U ${POSTGRES_USER:-nova} -d ${POSTGRES_DB:-nova}"</span>]</div></div>
+<div class="line"><div class="ln">15</div><div class="cd">      <span class="key">interval</span>: 5s</div></div>
+<div class="line"><div class="ln">16</div><div class="cd">      <span class="key">timeout</span>: 5s</div></div>
+<div class="line"><div class="ln">17</div><div class="cd">      <span class="key">retries</span>: 10</div></div>
+<div class="line"><div class="ln">18</div><div class="cd">    <span class="key">networks</span>:</div></div>
+<div class="line"><div class="ln">19</div><div class="cd">      - nova_net</div></div>
+<div class="line"><div class="ln">20</div><div class="cd">&nbsp;</div></div>
+<div class="line"><div class="ln">21</div><div class="cd">  <span class="com"># FastAPI backend container (starts only after db and redis are healthy)</span><span class="com"># FastAPI backend container (starts only after db and redis are healthy)</span></div></div>
+<div class="line"><div class="ln">22</div><div class="cd">  <span class="key">backend</span>:</div></div>
+<div class="line"><div class="ln">23</div><div class="cd">    <span class="key">build</span>: ./backend</div></div>
+<div class="line"><div class="ln">24</div><div class="cd">    <span class="key">container_name</span>: nova_backend</div></div>
+<div class="line"><div class="ln">25</div><div class="cd">    <span class="key">environment</span>:</div></div>
+<div class="line"><div class="ln">26</div><div class="cd">      <span class="key">DATABASE_URL</span>: postgresql://${POSTGRES_USER:-nova}:${POSTGRES_PASSWORD:-nova_secret}@db:5432/${POSTGRES_DB:-nova}</div></div>
+<div class="line"><div class="ln">27</div><div class="cd">      <span class="key">JWT_SECRET</span>: ${JWT_SECRET:-change-this-dev-secret-in-production}</div></div>
+<div class="line"><div class="ln">28</div><div class="cd">      <span class="key">CORS_ORIGINS</span>: ${CORS_ORIGINS:-http://localhost:3000}</div></div>
+<div class="line"><div class="ln">29</div><div class="cd">      <span class="key">REDIS_URL</span>: ${REDIS_URL:-redis://redis:6379/0}</div></div>
+<div class="line"><div class="ln">30</div><div class="cd">    <span class="key">ports</span>:</div></div>
+<div class="line"><div class="ln">31</div><div class="cd">      - <span class="str">"8000:8000"</span></div></div>
+<div class="line"><div class="ln">32</div><div class="cd">    <span class="key">depends_on</span>:</div></div>
+<div class="line"><div class="ln">33</div><div class="cd">      <span class="key">db</span>:</div></div>
+<div class="line"><div class="ln">34</div><div class="cd">        <span class="key">condition</span>: service_healthy</div></div>
+<div class="line"><div class="ln">35</div><div class="cd">      <span class="key">redis</span>:</div></div>
+<div class="line"><div class="ln">36</div><div class="cd">        <span class="key">condition</span>: service_healthy</div></div>
+<div class="line"><div class="ln">37</div><div class="cd">        <span class="key">required</span>: false</div></div>
+<div class="line"><div class="ln">38</div><div class="cd">    <span class="key">networks</span>:</div></div>
+<div class="line"><div class="ln">39</div><div class="cd">      - nova_net</div></div>
+<div class="line"><div class="ln">40</div><div class="cd">&nbsp;</div></div>
+<div class="line"><div class="ln">41</div><div class="cd">  <span class="com"># React admin panel built with Vite and served by nginx on port 3000</span><span class="com"># React admin panel built with Vite and served by nginx on port 3000</span></div></div>
+<div class="line"><div class="ln">42</div><div class="cd">  <span class="key">frontend</span>:</div></div>
+<div class="line"><div class="ln">43</div><div class="cd">    <span class="key">build</span>: ./frontend</div></div>
+<div class="line"><div class="ln">44</div><div class="cd">    <span class="key">container_name</span>: nova_frontend</div></div>
+<div class="line"><div class="ln">45</div><div class="cd">    <span class="key">ports</span>:</div></div>
+<div class="line"><div class="ln">46</div><div class="cd">      - <span class="str">"3000:80"</span></div></div>
+<div class="line"><div class="ln">47</div><div class="cd">    <span class="key">depends_on</span>:</div></div>
+<div class="line"><div class="ln">48</div><div class="cd">      - backend</div></div>
+<div class="line"><div class="ln">49</div><div class="cd">    <span class="key">networks</span>:</div></div>
+<div class="line"><div class="ln">50</div><div class="cd">      - nova_net</div></div>
+<div class="line"><div class="ln">51</div><div class="cd"><span class="key">volumes</span>:</div></div>
+<div class="line"><div class="ln">52</div><div class="cd">  <span class="key">nova_pgdata</span>:</div></div>
+<div class="line"><div class="ln">53</div><div class="cd">&nbsp;</div></div>
+<div class="line"><div class="ln">54</div><div class="cd"><span class="key">networks</span>:</div></div>
+<div class="line"><div class="ln">55</div><div class="cd">  <span class="key">nova_net</span>:</div></div></div></div></body></html>

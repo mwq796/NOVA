@@ -1,0 +1,29 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Windows PowerShell</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#ffffff;width:1100px;font-family:Consolas,"Courier New",monospace}
+.window{width:1100px;border:1px solid #1c2733;border-radius:8px;overflow:hidden;background:#0c1117}
+.bar{height:42px;background:#161e27;border-bottom:1px solid #2b3947;display:flex;align-items:center;padding:0 14px;font-family:Arial,sans-serif;font-size:14px;color:#c9d6e3}
+.dots{display:flex;gap:7px;margin-right:14px} .dot{width:11px;height:11px;border-radius:50%}
+.r{background:#ff5f57} .y{background:#febc2e} .g{background:#28c840}
+.title{font-weight:bold;color:#1f4e79} .sub{color:#7f93a8;margin-left:10px;font-weight:normal}
+.body{padding:16px 20px 18px 20px;font-size:14px;line-height:22px;color:#cfd8e3;white-space:normal;overflow:hidden}
+.tline{min-height:22px;white-space:pre}
+.cmd{color:#7ee787;font-weight:bold}
+.err{color:#ff7b72}
+.ok{color:#7ee787}
+</style></head><body><div class="window"><div class="bar"><div class="dots"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span></div><span class="title">Windows PowerShell</span><span class="sub">build and start</span></div><div class="body"><div class="tline cmd">PS&gt; docker compose up -d --build</div>
+<div class="tline ">[+] Building 0.1s (33/33) FINISHED</div>
+<div class="tline "> =&gt; [backend internal] load build definition from Dockerfile</div>
+<div class="tline "> =&gt; [backend] exporting to image</div>
+<div class="tline "> =&gt; =&gt; naming to docker.io/library/nova-backend:latest</div>
+<div class="tline "> =&gt; =&gt; naming to docker.io/library/nova-frontend:latest</div>
+<div class="tline ok"> Image nova-backend Built</div>
+<div class="tline ok"> Image nova-frontend Built</div>
+<div class="tline ok"> Container nova_db Running</div>
+<div class="tline "> Container nova_db Waiting</div>
+<div class="tline ok"> Container nova_db Healthy</div>
+<div class="tline ok"> Container nova_backend Running</div>
+<div class="tline ok"> Container nova_frontend Running</div>
+<div class="tline cmd">PS&gt; curl.exe -s http://localhost:8000/api/health</div>
+<div class="tline ">{"status":"ok","database":"ok"}</div></div></div></body></html>

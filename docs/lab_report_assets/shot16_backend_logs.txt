@@ -1,0 +1,10 @@
+﻿PS> docker compose logs --tail=25 backend
+nova_backend  | INFO:     Started server process [1]
+nova_backend  | INFO:     Waiting for application startup.
+nova_backend  | INFO:     Application startup complete.
+nova_backend  | INFO:     Uvicorn running on http://0.0.0.0:8000 (Press CTRL+C to quit)
+nova_backend  | INFO:     172.18.0.1:35436 - "GET /health HTTP/1.1" 404 Not Found
+nova_backend  | INFO:     172.18.0.1:37692 - "GET /health HTTP/1.1" 404 Not Found
+nova_backend  | INFO:     172.18.0.1:52034 - "GET /health HTTP/1.1" 404 Not Found
+nova_backend  | INFO:     172.18.0.1:33738 - "GET /health HTTP/1.1" 404 Not Found
+nova_backend  | INFO:     172.18.0.1:57484 - "GET /health HTTP/1.1" 404 Not Found

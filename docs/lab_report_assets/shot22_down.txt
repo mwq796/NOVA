@@ -1,0 +1,21 @@
+﻿PS> docker compose down
+docker.exe :  Container nova_frontend Stopping 
+At line:4 char:11
++ $down += (& docker compose down 2>&1 | Out-String).Trim()
++           ~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ( Container nova_frontend Stopping :String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+ Container nova_frontend Stopped 
+ Container nova_frontend Removing 
+ Container nova_frontend Removed 
+ Container nova_backend Stopping 
+ Container nova_backend Stopped 
+ Container nova_backend Removing 
+ Container nova_backend Removed 
+ Container nova_db Stopping 
+ Container nova_db Stopped 
+ Container nova_db Removing 
+ Container nova_db Removed 
+ Network nova_nova_net Removing 
+ Network nova_nova_net Removed

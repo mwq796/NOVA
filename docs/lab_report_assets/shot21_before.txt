@@ -1,0 +1,13 @@
+﻿PS> docker compose exec -T db psql -U nova -d nova -c "INSERT INTO announcements (title, body, audience, is_pinned, created_by, created_at) VALUES ('Persistence Test Record', 'This row proves the Docker volume keeps data after down/up.', 'everyone', false, 3, NOW()) RETURNING id, title;"
+id |          title          
+----+-------------------------
+  5 | Persistence Test Record
+(1 row)
+
+INSERT 0 1
+
+PS> docker compose exec -T db psql -U nova -d nova -c "SELECT id, title FROM announcements WHERE title='Persistence Test Record';"
+id |          title          
+----+-------------------------
+  5 | Persistence Test Record
+(1 row)

@@ -1,0 +1,5 @@
+ Container nova_db Running 
+ Container nova_backend Running 
+ Container nova_frontend Running 
+ Container nova_db Waiting 
+ Container nova_db Healthy 

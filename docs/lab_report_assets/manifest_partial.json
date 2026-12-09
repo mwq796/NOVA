@@ -1,0 +1,21 @@
+{
+  "shot01_versions": "shot01_versions.html",
+  "shot02_tree": "shot02_tree.html",
+  "shot03_init_sql": "shot03_init_sql.html",
+  "shot04_db_service": "shot04_db_service.html",
+  "shot05_backend_dockerfile": "shot05_backend_dockerfile.html",
+  "shot06_frontend_dockerfile": "shot06_frontend_dockerfile.html",
+  "shot07_nginx": "shot07_nginx.html",
+  "shot08_compose": "shot08_compose.html",
+  "shot09_build_start": "shot09_build_start.html",
+  "shot10_images": "shot10_images.html",
+  "shot11_ps": "shot11_ps.html",
+  "shot12_compose_ps": "shot12_compose_ps.html",
+  "shot13_network": "shot13_network.html",
+  "shot14_volumes": "shot14_volumes.html",
+  "shot15_database": "shot15_database.html",
+  "shot16_logs": "shot16_logs.html",
+  "shot20_role_check": "shot20_role_check.html",
+  "shot27_error": "shot27_error.html",
+  "figure1_architecture": "figure1_architecture.html"
+}

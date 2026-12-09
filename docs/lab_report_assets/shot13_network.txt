@@ -1,0 +1,11 @@
+﻿PS> docker network ls
+NETWORK ID     NAME            DRIVER    SCOPE
+9fa12eef6549   bridge          bridge    local
+e188267632ba   host            host      local
+aa63ddba840f   none            null      local
+1a4264221d3e   nova_nova_net   bridge    local
+
+PS> docker network inspect nova_nova_net --format "{{range .Containers}}{{.Name}}  {{.IPv4Address}}{{\"`n\"}}{{end}}"
+nova_db  172.18.0.2/16
+nova_frontend  172.18.0.4/16
+nova_backend  172.18.0.3/16

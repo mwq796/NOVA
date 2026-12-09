@@ -1,0 +1,5 @@
+﻿PS> docker ps --format "table {{.Names}}\t{{.Image}}\t{{.Status}}\t{{.Ports}}"
+NAMES           IMAGE                STATUS                   PORTS
+nova_frontend   nova-frontend        Up 2 minutes             0.0.0.0:3000->80/tcp, [::]:3000->80/tcp
+nova_backend    nova-backend         Up 2 minutes             0.0.0.0:8000->8000/tcp, [::]:8000->8000/tcp
+nova_db         postgres:16-alpine   Up 2 minutes (healthy)   5432/tcp

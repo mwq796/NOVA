@@ -1,0 +1,24 @@
+﻿PS> docker compose exec -T db psql -U nova -d nova -c "\dt"
+List of relations
+ Schema |         Name         | Type  | Owner 
+--------+----------------------+-------+-------
+ public | announcements        | table | nova
+ public | articles             | table | nova
+ public | audit_log            | table | nova
+ public | bookmarks            | table | nova
+ public | event_registrations  | table | nova
+ public | events               | table | nova
+ public | sparrow_applications | table | nova
+ public | users                | table | nova
+(8 rows)
+
+PS> docker compose exec -T db psql -U nova -d nova -c "SELECT ..."
+table_name      | count 
+---------------------+-------
+ users               |     3
+ announcements       |     4
+ events              |     3
+ event_registrations |     0
+ articles            |     4
+ audit_log           |     4
+(6 rows)

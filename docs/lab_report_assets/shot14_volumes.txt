@@ -1,0 +1,7 @@
+﻿PS> docker volume ls
+DRIVER    VOLUME NAME
+local     a1ac1311a77e953c12782a595ad02321d2a4fdccad420c8d8eee4d0b8415c89a
+local     d6394fa28e83eabf69da652219a7227e83c3c39cb2679529ae294b912033d320
+local     nova_media_data
+local     nova_nova_db_data
+local     nova_nova_pgdata

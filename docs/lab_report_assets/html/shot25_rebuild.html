@@ -1,0 +1,46 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Rebuild</title>
+<style>
+*{box-sizing:border-box} body{margin:0;background:#fff;width:1100px;font-family:Consolas,"Courier New",monospace}
+.window{width:1100px;border:1px solid #1c2733;border-radius:8px;overflow:hidden;background:#0c1117}
+.bar{height:42px;background:#161e27;border-bottom:1px solid #2b3947;display:flex;align-items:center;padding:0 14px;font-family:Arial,sans-serif;font-size:14px;color:#c9d6e3}
+.dots{display:flex;gap:7px;margin-right:14px} .dot{width:11px;height:11px;border-radius:50%} .r{background:#ff5f57} .y{background:#febc2e} .g{background:#28c840}
+.title{font-weight:bold;color:#1f4e79} .sub{color:#7f93a8;margin-left:10px}
+.body{padding:16px 20px 18px 20px;font-size:14px;line-height:22px;color:#cfd8e3;white-space:normal;overflow:hidden}
+.tline{min-height:22px;white-space:pre} .cmd{color:#7ee787;font-weight:bold} .err{color:#ff7b72} .ok{color:#7ee787}
+</style></head><body><div class="window"><div class="bar"><div class="dots"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span></div><span class="title">Windows PowerShell</span><span class="sub">docker compose build (rebuild after changes)</span></div><div class="body"><div class="tline "> Image nova-backend Building</div>
+<div class="tline "> Image nova-frontend Building</div>
+<div class="tline ">#1 [internal] load local bake definitions</div>
+<div class="tline ">#1 reading from stdin 929B done</div>
+<div class="tline ok">#1 DONE 0.0s</div>
+<div class="tline ">&nbsp;</div>
+<div class="tline ">#2 [backend internal] load build definition from Dockerfile</div>
+<div class="tline ">#2 transferring dockerfile: 347B done</div>
+<div class="tline ">... (build layers omitted) ...</div>
+<div class="tline ">&nbsp;</div>
+<div class="tline ">#28 [backend 2/5] WORKDIR /app</div>
+<div class="tline ok">#28 CACHED</div>
+<div class="tline ">&nbsp;</div>
+<div class="tline ">#29 [backend 3/5] COPY requirements.txt .</div>
+<div class="tline ok">#29 CACHED</div>
+<div class="tline ">&nbsp;</div>
+<div class="tline ">#30 [backend 4/5] RUN pip install --no-cache-dir -r requirements.txt</div>
+<div class="tline ok">#30 CACHED</div>
+<div class="tline ">&nbsp;</div>
+<div class="tline ">#31 [backend 5/5] COPY app ./app</div>
+<div class="tline ok">#31 CACHED</div>
+<div class="tline ">&nbsp;</div>
+<div class="tline ok">#32 [backend] exporting to image</div>
+<div class="tline ok">#32 exporting layers done</div>
+<div class="tline ok">#32 exporting manifest sha256:233fdf845d402fd94e59305acc8ddbda77f6e9eea2aa10e63d51aad1db3c3850 done</div>
+<div class="tline ok">#32 exporting config sha256:2476b47225b2ac343c770053fe24e8cbc1ed11dfc700989869bb58fdc512d390 done</div>
+<div class="tline ok">#32 exporting attestation manifest sha256:7611fb42834bdd2514811298a56c8565251ff837a655f4ca50e636225463e7f2</div>
+<div class="tline ok">#32 exporting attestation manifest sha256:7611fb42834bdd2514811298a56c8565251ff837a655f4ca50e636225463e7f2 0.0s done</div>
+<div class="tline ok">#32 exporting manifest list sha256:f32bd6424358b8053fff60206a575f104f49cee485e00b8fe0e503d57422d333 0.0s done</div>
+<div class="tline ok">#32 naming to docker.io/library/nova-backend:latest done</div>
+<div class="tline ">#32 unpacking to docker.io/library/nova-backend:latest done</div>
+<div class="tline ok">#32 DONE 0.1s</div>
+<div class="tline ">&nbsp;</div>
+<div class="tline ">#33 [backend] resolving provenance for metadata file</div>
+<div class="tline ok">#33 DONE 0.0s</div>
+<div class="tline ok"> Image nova-backend Built</div>
+<div class="tline ok"> Image nova-frontend Built</div></div></div></body></html>

@@ -1,0 +1,35 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Windows PowerShell</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#ffffff;width:1100px;font-family:Consolas,"Courier New",monospace}
+.window{width:1100px;border:1px solid #1c2733;border-radius:8px;overflow:hidden;background:#0c1117}
+.bar{height:42px;background:#161e27;border-bottom:1px solid #2b3947;display:flex;align-items:center;padding:0 14px;font-family:Arial,sans-serif;font-size:14px;color:#c9d6e3}
+.dots{display:flex;gap:7px;margin-right:14px} .dot{width:11px;height:11px;border-radius:50%}
+.r{background:#ff5f57} .y{background:#febc2e} .g{background:#28c840}
+.title{font-weight:bold;color:#1f4e79} .sub{color:#7f93a8;margin-left:10px;font-weight:normal}
+.body{padding:16px 20px 18px 20px;font-size:14px;line-height:22px;color:#cfd8e3;white-space:normal;overflow:hidden}
+.tline{min-height:22px;white-space:pre}
+.cmd{color:#7ee787;font-weight:bold}
+.err{color:#ff7b72}
+.ok{color:#7ee787}
+</style></head><body><div class="window"><div class="bar"><div class="dots"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span></div><span class="title">Windows PowerShell</span><span class="sub">docker compose down (no -v)</span></div><div class="body"><div class="tline cmd">PS&gt; docker compose down</div>
+<div class="tline ">docker.exe :  Container nova_frontend Stopping </div>
+<div class="tline ">At line:4 char:11</div>
+<div class="tline ">+ $down += (&amp; docker compose down 2&gt;&amp;1 | Out-String).Trim()</div>
+<div class="tline ">+           ~~~~~~~~~~~~~~~~~~~~~~~~~~</div>
+<div class="tline ">    + CategoryInfo          : NotSpecified: ( Container nova_frontend Stopping :String) [], RemoteException</div>
+<div class="tline ">    + FullyQualifiedErrorId : NativeCommandError</div>
+<div class="tline "> </div>
+<div class="tline ok"> Container nova_frontend Stopped </div>
+<div class="tline "> Container nova_frontend Removing </div>
+<div class="tline ok"> Container nova_frontend Removed </div>
+<div class="tline "> Container nova_backend Stopping </div>
+<div class="tline ok"> Container nova_backend Stopped </div>
+<div class="tline "> Container nova_backend Removing </div>
+<div class="tline ok"> Container nova_backend Removed </div>
+<div class="tline "> Container nova_db Stopping </div>
+<div class="tline ok"> Container nova_db Stopped </div>
+<div class="tline "> Container nova_db Removing </div>
+<div class="tline ok"> Container nova_db Removed </div>
+<div class="tline "> Network nova_nova_net Removing </div>
+<div class="tline ok"> Network nova_nova_net Removed</div></div></div></body></html>

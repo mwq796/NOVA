@@ -1,0 +1,5 @@
+﻿PS> docker compose ps
+NAME            IMAGE                COMMAND                  SERVICE    CREATED         STATUS                   PORTS
+nova_backend    nova-backend         "uvicorn app.main:apΓÇª"   backend    2 minutes ago   Up 2 minutes             0.0.0.0:8000->8000/tcp, [::]:8000->8000/tcp
+nova_db         postgres:16-alpine   "docker-entrypoint.sΓÇª"   db         2 minutes ago   Up 2 minutes (healthy)   5432/tcp
+nova_frontend   nova-frontend        "/docker-entrypoint.ΓÇª"   frontend   2 minutes ago   Up 2 minutes             0.0.0.0:3000->80/tcp, [::]:3000->80/tcp

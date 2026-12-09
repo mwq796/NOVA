@@ -1,0 +1,31 @@
+﻿PS> docker compose up -d
+docker.exe :  Network nova_nova_net Creating 
+At line:8 char:9
++ $up += (& docker compose up -d 2>&1 | Out-String).Trim()
++         ~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ( Network nova_nova_net Creating :String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+ Network nova_nova_net Creating 
+ Network nova_nova_net Created 
+ Network nova_nova_net Created 
+ Container nova_db Creating 
+ Container nova_db Created 
+ Container nova_backend Creating 
+ Container nova_backend Created 
+ Container nova_frontend Creating 
+ Container nova_frontend Created 
+ Container nova_db Starting 
+ Container nova_db Started 
+ Container nova_db Waiting 
+ Container nova_db Healthy 
+ Container nova_backend Starting 
+ Container nova_backend Started 
+ Container nova_frontend Starting 
+ Container nova_frontend Started
+
+PS> docker compose ps
+NAME            IMAGE                COMMAND                  SERVICE    CREATED          STATUS                    PORTS
+nova_backend    nova-backend         "uvicorn app.main:apΓÇª"   backend    15 seconds ago   Up 8 seconds              0.0.0.0:8000->8000/tcp, [::]:8000->8000/tcp
+nova_db         postgres:16-alpine   "docker-entrypoint.sΓÇª"   db         15 seconds ago   Up 14 seconds (healthy)   5432/tcp
+nova_frontend   nova-frontend        "/docker-entrypoint.ΓÇª"   frontend   15 seconds ago   Up 8 seconds              0.0.0.0:3000->80/tcp, [::]:3000->80/tcp

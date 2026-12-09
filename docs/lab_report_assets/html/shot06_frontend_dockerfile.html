@@ -1,0 +1,33 @@
+<!doctype html><html><head><meta charset="utf-8"><title>frontend/Dockerfile</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#ffffff;font-family:Consolas,"Courier New",monospace;width:1100px}
+.window{width:1100px;border:1px solid #cfd8e3;border-radius:8px;overflow:hidden;background:#fff}
+.bar{height:42px;background:linear-gradient(#f7f9fc,#e9eef5);border-bottom:1px solid #cfd8e3;display:flex;align-items:center;padding:0 14px;font-family:Arial,sans-serif;font-size:14px;color:#3b4a5a}
+.dots{display:flex;gap:7px;margin-right:14px} .dot{width:11px;height:11px;border-radius:50%}
+.r{background:#ff5f57} .y{background:#febc2e} .g{background:#28c840}
+.file{font-weight:bold;color:#1f4e79} .sub{color:#7a8796;margin-left:10px;font-weight:normal}
+.body{padding:12px 0 14px 0;font-size:16px;line-height:1.55;background:#fff}
+.line{display:flex;min-height:1.55em}
+.ln{width:52px;flex:0 0 52px;text-align:right;padding-right:12px;color:#a3adba;user-select:none}
+.cd{white-space:pre-wrap;overflow-wrap:anywhere;padding-right:16px;color:#24292f}
+.kw{color:#0550ae;font-weight:bold} .str{color:#a31515} .com{color:#22863a;font-style:italic} .key{color:#1f4e79;font-weight:bold}
+</style></head><body><div class="window"><div class="bar"><div class="dots"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span></div><span class="file">frontend/Dockerfile</span><span class="sub">multi-stage React build</span></div><div class="body"><div class="line"><div class="ln">1</div><div class="cd"><span class="com"># Stage 1: Build the React + Vite bundle</span><span class="com"># Stage 1: Build the React + Vite bundle</span></div></div>
+<div class="line"><div class="ln">2</div><div class="cd"><span class="kw">FROM</span> node:20-alpine <span class="kw">AS</span> build</div></div>
+<div class="line"><div class="ln">3</div><div class="cd"><span class="kw">WORKDIR</span> /app</div></div>
+<div class="line"><div class="ln">4</div><div class="cd">&nbsp;</div></div>
+<div class="line"><div class="ln">5</div><div class="cd"><span class="kw">COPY</span> package.json ./</div></div>
+<div class="line"><div class="ln">6</div><div class="cd"><span class="kw">RUN</span> npm install</div></div>
+<div class="line"><div class="ln">7</div><div class="cd">&nbsp;</div></div>
+<div class="line"><div class="ln">8</div><div class="cd"><span class="kw">COPY</span> index.html vite.config.js ./</div></div>
+<div class="line"><div class="ln">9</div><div class="cd"><span class="kw">COPY</span> public ./public</div></div>
+<div class="line"><div class="ln">10</div><div class="cd"><span class="kw">COPY</span> src ./src</div></div>
+<div class="line"><div class="ln">11</div><div class="cd"><span class="kw">RUN</span> npm run build</div></div>
+<div class="line"><div class="ln">12</div><div class="cd">&nbsp;</div></div>
+<div class="line"><div class="ln">13</div><div class="cd"><span class="com"># Stage 2: Serve static files with nginx and proxy /api to backend</span><span class="com"># Stage 2: Serve static files with nginx and proxy /api to backend</span></div></div>
+<div class="line"><div class="ln">14</div><div class="cd"><span class="kw">FROM</span> nginx:alpine</div></div>
+<div class="line"><div class="ln">15</div><div class="cd"><span class="kw">COPY</span> nginx.conf /etc/nginx/conf.d/default.conf</div></div>
+<div class="line"><div class="ln">16</div><div class="cd"><span class="kw">COPY</span> --from=build /app/dist /usr/share/nginx/html</div></div>
+<div class="line"><div class="ln">17</div><div class="cd">&nbsp;</div></div>
+<div class="line"><div class="ln">18</div><div class="cd"><span class="kw">EXPOSE</span> 80</div></div>
+<div class="line"><div class="ln">19</div><div class="cd"><span class="kw">CMD</span> [<span class="str">"nginx"</span>, <span class="str">"-g"</span>, <span class="str">"daemon off;"</span>]</div></div></div></div></body></html>

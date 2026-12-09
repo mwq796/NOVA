@@ -1,0 +1,38 @@
+<!doctype html><html><head><meta charset="utf-8"><title>frontend/nginx.conf</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#ffffff;font-family:Consolas,"Courier New",monospace;width:1100px}
+.window{width:1100px;border:1px solid #cfd8e3;border-radius:8px;overflow:hidden;background:#fff}
+.bar{height:42px;background:linear-gradient(#f7f9fc,#e9eef5);border-bottom:1px solid #cfd8e3;display:flex;align-items:center;padding:0 14px;font-family:Arial,sans-serif;font-size:14px;color:#3b4a5a}
+.dots{display:flex;gap:7px;margin-right:14px} .dot{width:11px;height:11px;border-radius:50%}
+.r{background:#ff5f57} .y{background:#febc2e} .g{background:#28c840}
+.file{font-weight:bold;color:#1f4e79} .sub{color:#7a8796;margin-left:10px;font-weight:normal}
+.body{padding:12px 0 14px 0;font-size:16px;line-height:1.55;background:#fff}
+.line{display:flex;min-height:1.55em}
+.ln{width:52px;flex:0 0 52px;text-align:right;padding-right:12px;color:#a3adba;user-select:none}
+.cd{white-space:pre-wrap;overflow-wrap:anywhere;padding-right:16px;color:#24292f}
+.kw{color:#0550ae;font-weight:bold} .str{color:#a31515} .com{color:#22863a;font-style:italic} .key{color:#1f4e79;font-weight:bold}
+</style></head><body><div class="window"><div class="bar"><div class="dots"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span></div><span class="file">frontend/nginx.conf</span><span class="sub">SPA fallback and /api proxy</span></div><div class="body"><div class="line"><div class="ln">1</div><div class="cd"><span class="kw">server</span> {</div></div>
+<div class="line"><div class="ln">2</div><div class="cd">    <span class="kw">listen</span> 80;</div></div>
+<div class="line"><div class="ln">3</div><div class="cd">    <span class="kw">server_name</span> _;</div></div>
+<div class="line"><div class="ln">4</div><div class="cd">&nbsp;</div></div>
+<div class="line"><div class="ln">5</div><div class="cd">    <span class="kw">root</span> /usr/share/nginx/html;</div></div>
+<div class="line"><div class="ln">6</div><div class="cd">    <span class="kw">index</span> <span class="kw">index</span>.html;</div></div>
+<div class="line"><div class="ln">7</div><div class="cd">&nbsp;</div></div>
+<div class="line"><div class="ln">8</div><div class="cd">    <span class="com"># Use Docker's embedded DNS so nginx re-resolves backend if it restarts</span><span class="com"># Use Docker's embedded DNS so nginx re-resolves backend if it restarts</span></div></div>
+<div class="line"><div class="ln">9</div><div class="cd">    <span class="kw">resolver</span> 127.0.0.11 valid=10s;</div></div>
+<div class="line"><div class="ln">10</div><div class="cd">&nbsp;</div></div>
+<div class="line"><div class="ln">11</div><div class="cd">    <span class="com"># Proxy all /api requests to the FastAPI backend container</span><span class="com"># Proxy all /api requests to the FastAPI backend container</span></div></div>
+<div class="line"><div class="ln">12</div><div class="cd">    <span class="kw">location</span> /api/ {</div></div>
+<div class="line"><div class="ln">13</div><div class="cd">        <span class="kw">set</span> $backend_upstream http://backend:8000;</div></div>
+<div class="line"><div class="ln">14</div><div class="cd">        <span class="kw">proxy_pass</span> $backend_upstream$request_uri;</div></div>
+<div class="line"><div class="ln">15</div><div class="cd">        <span class="kw">proxy_set_header</span> Host $host;</div></div>
+<div class="line"><div class="ln">16</div><div class="cd">        <span class="kw">proxy_set_header</span> X-Real-IP $remote_addr;</div></div>
+<div class="line"><div class="ln">17</div><div class="cd">        <span class="kw">proxy_set_header</span> X-Forwarded-For $proxy_add_x_forwarded_for;</div></div>
+<div class="line"><div class="ln">18</div><div class="cd">    }</div></div>
+<div class="line"><div class="ln">19</div><div class="cd">&nbsp;</div></div>
+<div class="line"><div class="ln">20</div><div class="cd">    <span class="com"># Fallback to index.html for client-side navigation</span><span class="com"># Fallback to index.html for client-side navigation</span></div></div>
+<div class="line"><div class="ln">21</div><div class="cd">    <span class="kw">location</span> / {</div></div>
+<div class="line"><div class="ln">22</div><div class="cd">        <span class="kw">try_files</span> $uri $uri/ /<span class="kw">index</span>.html;</div></div>
+<div class="line"><div class="ln">23</div><div class="cd">    }</div></div>
+<div class="line"><div class="ln">24</div><div class="cd">}</div></div></div></div></body></html>

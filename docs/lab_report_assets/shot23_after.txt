@@ -1,0 +1,7 @@
+﻿PS> docker compose exec -T db psql -U nova -d nova -c "SELECT id, title FROM announcements WHERE title='Persistence Test Record';"
+id |          title          
+----+-------------------------
+  5 | Persistence Test Record
+(1 row)
+
+Result: the same row is still present after docker compose down and up (no -v).

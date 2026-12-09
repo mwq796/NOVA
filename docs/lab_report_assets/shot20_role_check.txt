@@ -1,0 +1,20 @@
+﻿PS> curl.exe -s -X POST http://localhost:8000/api/auth/login -H "Content-Type: application/json" -d "{...member...}"
+{"access_token":"<member token>","token_type":"bearer","role":"member","user":{...}}
+
+PS> curl.exe -i http://localhost:8000/api/admin/stats -H "Authorization: Bearer <member token>"
+HTTP/1.1 403 Forbidden
+date: Tue, 08 Dec 2026 06:52:42 GMT
+server: uvicorn
+content-length: 47
+content-type: application/json
+
+{"detail":"Missing permission: dashboard:read"}
+
+PS> curl.exe -i http://localhost:8000/api/admin/stats -H "Authorization: Bearer <admin token>"
+HTTP/1.1 200 OK
+date: Tue, 08 Dec 2026 06:52:42 GMT
+server: uvicorn
+content-length: 903
+content-type: application/json
+
+{"users_by_role":{"member":1,"sparrow":1,"admin":1},"total_announcements":4,"total_events":3,"total_registrations":0,"pending_articles":1,"pending_sparrow_applications":0,"registrations_per_event":[{"event_id":2,"title":"Book Swap & Coffee Meetup","registrations":0},{"event_id":3,"title":"Classic Literature Discussion: The Little Prince","registrations":0},{"event_id":1,"title":"Sunday Silent Reading Hour","registrations":0}],"signups_last_14_days":[{"date":"2026-11-25","count":0},{"date":"2026-11-26","count":0},{"date":"2026-11-27","count":0},{"date":"2026-11-28","count":0},{"date":"2026-11-29","count":0},{"date":"2026-11-30","count":0},{"date":"2026-12-01","count":0},{"date":"2026-12-02","count":0},{"date":"2026-12-03","count":0},{"date":"2026-12-04","count":0},{"date":"2026-12-05","count":0},{"date":"2026-12-06","count":0},{"date":"2026-12-07","count":0},{"date":"2026-12-08","count":3}]}

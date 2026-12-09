@@ -1,0 +1,65 @@
+<!doctype html><html><head><meta charset="utf-8"><title>NOVA architecture</title>
+<style>body{margin:0;background:#fff;width:1200px;font-family:Arial,sans-serif}</style></head><body>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="700" viewBox="0 0 1200 700">
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L0,6 L9,3 z" fill="#2E75B6"/></marker>
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="120%"><feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#9fb3c8" flood-opacity="0.35"/></filter>
+  </defs>
+  <rect x="0" y="0" width="1200" height="700" fill="#F7F9FC"/>
+  <text x="600" y="38" text-anchor="middle" font-size="24" font-weight="bold" fill="#1F4E79">Dockerized NOVA Application - Container Architecture</text>
+  <rect x="55" y="70" width="1090" height="590" rx="16" fill="#FFFFFF" stroke="#8EA9C1" stroke-width="2" stroke-dasharray="8 6"/>
+  <text x="80" y="100" font-size="15" font-weight="bold" fill="#595959">Docker host (Docker Desktop)</text>
+
+  <rect x="90" y="150" width="210" height="120" rx="12" fill="#EAF2FB" stroke="#2E75B6" stroke-width="2" filter="url(#shadow)"/>
+  <text x="195" y="182" text-anchor="middle" font-size="17" font-weight="bold" fill="#1F4E79">Browser</text>
+  <text x="195" y="208" text-anchor="middle" font-size="13" fill="#333333">React admin panel</text>
+  <text x="195" y="230" text-anchor="middle" font-size="13" fill="#333333">http://localhost:3000</text>
+
+  <rect x="380" y="130" width="250" height="160" rx="12" fill="#DEEBF7" stroke="#1F4E79" stroke-width="2" filter="url(#shadow)"/>
+  <text x="505" y="160" text-anchor="middle" font-size="17" font-weight="bold" fill="#1F4E79">frontend container</text>
+  <text x="505" y="186" text-anchor="middle" font-size="13" fill="#333333">nginx :80  ->  host :3000</text>
+  <text x="505" y="208" text-anchor="middle" font-size="13" fill="#333333">serves the Vite production build</text>
+  <text x="505" y="230" text-anchor="middle" font-size="13" fill="#333333">proxies /api/* to backend:8000</text>
+  <text x="505" y="258" text-anchor="middle" font-size="12" fill="#7A8796">SPA fallback: try_files ... /index.html</text>
+
+  <rect x="720" y="130" width="250" height="160" rx="12" fill="#DEEBF7" stroke="#1F4E79" stroke-width="2" filter="url(#shadow)"/>
+  <text x="845" y="160" text-anchor="middle" font-size="17" font-weight="bold" fill="#1F4E79">backend container</text>
+  <text x="845" y="186" text-anchor="middle" font-size="13" fill="#333333">FastAPI + Uvicorn :8000</text>
+  <text x="845" y="208" text-anchor="middle" font-size="13" fill="#333333">host :8000</text>
+  <text x="845" y="230" text-anchor="middle" font-size="13" fill="#333333">JWT auth, roles, admin API</text>
+  <text x="845" y="258" text-anchor="middle" font-size="12" fill="#7A8796">waits for db health</text>
+
+  <rect x="720" y="410" width="250" height="150" rx="12" fill="#FFF4E5" stroke="#C77700" stroke-width="2" filter="url(#shadow)"/>
+  <text x="845" y="440" text-anchor="middle" font-size="17" font-weight="bold" fill="#8A4B00">db container</text>
+  <text x="845" y="466" text-anchor="middle" font-size="13" fill="#333333">PostgreSQL 16 (alpine)</text>
+  <text x="845" y="488" text-anchor="middle" font-size="13" fill="#333333">internal port 5432</text>
+  <text x="845" y="510" text-anchor="middle" font-size="13" fill="#333333">init.sql runs on first start</text>
+  <text x="845" y="536" text-anchor="middle" font-size="12" fill="#7A8796">healthcheck: pg_isready</text>
+
+  <rect x="380" y="430" width="250" height="110" rx="12" fill="#F2F2F2" stroke="#7F7F7F" stroke-width="2" stroke-dasharray="6 4" filter="url(#shadow)"/>
+  <text x="505" y="460" text-anchor="middle" font-size="16" font-weight="bold" fill="#595959">redis container (optional)</text>
+  <text x="505" y="486" text-anchor="middle" font-size="13" fill="#333333">Redis 7 :6379</text>
+  <text x="505" y="510" text-anchor="middle" font-size="12" fill="#7A8796">profile: cache</text>
+
+  <rect x="90" y="410" width="210" height="110" rx="12" fill="#EAF2FB" stroke="#2E75B6" stroke-width="2" filter="url(#shadow)"/>
+  <text x="195" y="440" text-anchor="middle" font-size="16" font-weight="bold" fill="#1F4E79">named volume</text>
+  <text x="195" y="466" text-anchor="middle" font-size="13" fill="#333333">nova_nova_pgdata</text>
+  <text x="195" y="490" text-anchor="middle" font-size="12" fill="#7A8796">persists PostgreSQL data</text>
+
+  <line x1="300" y1="210" x2="380" y2="210" stroke="#2E75B6" stroke-width="3" marker-end="url(#arrow)"/>
+  <line x1="630" y1="210" x2="720" y2="210" stroke="#2E75B6" stroke-width="3" marker-end="url(#arrow)"/>
+  <line x1="845" y1="290" x2="845" y2="410" stroke="#2E75B6" stroke-width="3" marker-end="url(#arrow)"/>
+  <line x1="720" y1="485" x2="630" y2="485" stroke="#7F7F7F" stroke-width="2.5" stroke-dasharray="6 5" marker-end="url(#arrow)"/>
+  <line x1="505" y1="430" x2="505" y2="310" stroke="#7F7F7F" stroke-width="2.5" stroke-dasharray="6 5" marker-end="url(#arrow)"/>
+  <line x1="720" y1="500" x2="300" y2="500" stroke="#C77700" stroke-width="2.5" marker-end="url(#arrow)"/>
+
+  <text x="340" y="195" text-anchor="middle" font-size="12" fill="#2E75B6">HTTP :3000</text>
+  <text x="675" y="195" text-anchor="middle" font-size="12" fill="#2E75B6">/api proxy</text>
+  <text x="862" y="355" font-size="12" fill="#2E75B6">SQL :5432</text>
+  <text x="655" y="475" font-size="12" fill="#7F7F7F">cache (optional)</text>
+  <text x="505" y="355" font-size="12" fill="#7F7F7F">uses REDIS_URL</text>
+  <text x="470" y="535" font-size="12" fill="#C77700">volume mount</text>
+
+  <rect x="380" y="610" width="590" height="34" rx="8" fill="#1F4E79"/>
+  <text x="675" y="633" text-anchor="middle" font-size="14" font-weight="bold" fill="#FFFFFF">Docker bridge network: nova_nova_net</text>
+</svg></body></html>

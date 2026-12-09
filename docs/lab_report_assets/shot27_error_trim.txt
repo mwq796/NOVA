@@ -1,0 +1,20 @@
+PS> docker compose build --no-cache
+ Image nova-backend Building
+ Image nova-frontend Building
+#20 [backend 4/5] RUN pip install --no-cache-dir -r requirements.txt
+#20 10.83 Collecting uvicorn==0.34.0
+#20 11.09 Downloading uvicorn-0.34.0-py3-none-any.whl
+#20 60.38 ERROR: Could not find a version that satisfies the requirement
+#20 60.38        sqlalchemy==2.0.36 (from versions: none)
+#20 65.54 ERROR: No matching distribution found for sqlalchemy==2.0.36
+#20 ERROR: process "/bin/sh -c pip install --no-cache-dir -r
+#20        requirements.txt" did not complete successfully: exit code: 1
+target backend: failed to solve: process "/bin/sh -c pip install
+--no-cache-dir -r requirements.txt" did not complete successfully: exit code: 1
+
+PS> docker compose build
+#30 CACHED
+#32 [backend] exporting to image
+#32 naming to docker.io/library/nova-backend:latest done
+ Image nova-backend Built
+ Image nova-frontend Built

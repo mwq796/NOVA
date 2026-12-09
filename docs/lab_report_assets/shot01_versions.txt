@@ -1,0 +1,5 @@
+﻿PS> docker --version
+Docker version 29.9.3, build 5457199
+
+PS> docker compose version
+Docker Compose version v5.7.0

@@ -1,0 +1,73 @@
+services:
+  # PostgreSQL 16 database container with persistent volume and health check
+  db:
+    image: postgres:16-alpine
+    container_name: nova_db
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-nova}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-nova_secret}
+      POSTGRES_DB: ${POSTGRES_DB:-nova}
+    volumes:
+      - nova_pgdata:/var/lib/postgresql/data
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-nova} -d ${POSTGRES_DB:-nova}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - nova_net
+
+  # Optional Redis 7 cache container (internal).
+  # Not part of the default 3-container stack; enable with: docker compose --profile cache up -d
+  redis:
+    image: redis:7-alpine
+    container_name: nova_redis
+    profiles: ["cache"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - nova_net
+
+  # FastAPI backend container (starts only after db and redis are healthy)
+  backend:
+    build: ./backend
+    container_name: nova_backend
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-nova}:${POSTGRES_PASSWORD:-nova_secret}@db:5432/${POSTGRES_DB:-nova}
+      JWT_SECRET: ${JWT_SECRET:-change-this-dev-secret-in-production}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000}
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+        required: false
+    networks:
+      - nova_net
+
+  # React admin panel built with Vite and served by nginx on port 3000
+  frontend:
+    build: ./frontend
+    container_name: nova_frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+    networks:
+      - nova_net
+
+volumes:
+  nova_pgdata:
+    name: nova_pgdata
+
+networks:
+  nova_net:
+    name: nova_net

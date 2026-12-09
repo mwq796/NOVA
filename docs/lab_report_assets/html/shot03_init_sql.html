@@ -1,0 +1,67 @@
+<!doctype html><html><head><meta charset="utf-8"><title>db/init.sql</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#ffffff;font-family:Consolas,"Courier New",monospace;width:1100px}
+.window{width:1100px;border:1px solid #cfd8e3;border-radius:8px;overflow:hidden;background:#fff}
+.bar{height:42px;background:linear-gradient(#f7f9fc,#e9eef5);border-bottom:1px solid #cfd8e3;display:flex;align-items:center;padding:0 14px;font-family:Arial,sans-serif;font-size:14px;color:#3b4a5a}
+.dots{display:flex;gap:7px;margin-right:14px} .dot{width:11px;height:11px;border-radius:50%}
+.r{background:#ff5f57} .y{background:#febc2e} .g{background:#28c840}
+.file{font-weight:bold;color:#1f4e79} .sub{color:#7a8796;margin-left:10px;font-weight:normal}
+.body{padding:12px 0 14px 0;font-size:16px;line-height:1.55;background:#fff}
+.line{display:flex;min-height:1.55em}
+.ln{width:52px;flex:0 0 52px;text-align:right;padding-right:12px;color:#a3adba;user-select:none}
+.cd{white-space:pre-wrap;overflow-wrap:anywhere;padding-right:16px;color:#24292f}
+.kw{color:#0550ae;font-weight:bold} .str{color:#a31515} .com{color:#22863a;font-style:italic} .key{color:#1f4e79;font-weight:bold}
+</style></head><body><div class="window"><div class="bar"><div class="dots"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span></div><span class="file">db/init.sql</span><span class="sub">schema and seed data</span></div><div class="body"><div class="line"><div class="ln">1</div><div class="cd"><span class="com">-- NOVA App Database Schema &amp; Seed Data (PostgreSQL 16)</span><span class="com">-- NOVA App Database Schema &amp; Seed Data (PostgreSQL 16)</span></div></div>
+<div class="line"><div class="ln">2</div><div class="cd">&nbsp;</div></div>
+<div class="line"><div class="ln">3</div><div class="cd"><span class="kw">CREATE</span> <span class="kw">TABLE</span> <span class="kw">IF</span> <span class="kw">NOT</span> <span class="kw">EXISTS</span> users (</div></div>
+<div class="line"><div class="ln">4</div><div class="cd">    id <span class="kw">SERIAL</span> <span class="kw">PRIMARY</span> <span class="kw">KEY</span>,</div></div>
+<div class="line"><div class="ln">5</div><div class="cd">    full_name <span class="kw">VARCHAR</span>(150) <span class="kw">NOT</span> <span class="kw">NULL</span>,</div></div>
+<div class="line"><div class="ln">6</div><div class="cd">    email <span class="kw">VARCHAR</span>(255) <span class="kw">NOT</span> <span class="kw">NULL</span> <span class="kw">UNIQUE</span>,</div></div>
+<div class="line"><div class="ln">7</div><div class="cd">    password_hash <span class="kw">VARCHAR</span>(255) <span class="kw">NOT</span> <span class="kw">NULL</span>,</div></div>
+<div class="line"><div class="ln">8</div><div class="cd">    role <span class="kw">VARCHAR</span>(20) <span class="kw">NOT</span> <span class="kw">NULL</span> <span class="kw">DEFAULT</span> <span class="str">'member'</span> <span class="kw">CHECK</span> (role IN (<span class="str">'member'</span>, <span class="str">'sparrow'</span>, <span class="str">'admin'</span>)),</div></div>
+<div class="line"><div class="ln">9</div><div class="cd">    is_active <span class="kw">BOOLEAN</span> <span class="kw">NOT</span> <span class="kw">NULL</span> <span class="kw">DEFAULT</span> <span class="kw">TRUE</span>,</div></div>
+<div class="line"><div class="ln">10</div><div class="cd">    city <span class="kw">VARCHAR</span>(120),</div></div>
+<div class="line"><div class="ln">11</div><div class="cd">    created_at <span class="kw">TIMESTAMPTZ</span> <span class="kw">NOT</span> <span class="kw">NULL</span> <span class="kw">DEFAULT</span> <span class="kw">NOW</span>()</div></div>
+<div class="line"><div class="ln">12</div><div class="cd">);</div></div>
+<div class="line"><div class="ln">13</div><div class="cd">&nbsp;</div></div>
+<div class="line"><div class="ln">14</div><div class="cd"><span class="kw">CREATE</span> <span class="kw">TABLE</span> <span class="kw">IF</span> <span class="kw">NOT</span> <span class="kw">EXISTS</span> announcements (</div></div>
+<div class="line"><div class="ln">15</div><div class="cd">    id <span class="kw">SERIAL</span> <span class="kw">PRIMARY</span> <span class="kw">KEY</span>,</div></div>
+<div class="line"><div class="ln">16</div><div class="cd">    title <span class="kw">VARCHAR</span>(200) <span class="kw">NOT</span> <span class="kw">NULL</span>,</div></div>
+<div class="line"><div class="ln">17</div><div class="cd">    body <span class="kw">TEXT</span> <span class="kw">NOT</span> <span class="kw">NULL</span>,</div></div>
+<div class="line"><div class="ln">18</div><div class="cd">    audience <span class="kw">VARCHAR</span>(20) <span class="kw">NOT</span> <span class="kw">NULL</span> <span class="kw">DEFAULT</span> <span class="str">'everyone'</span> <span class="kw">CHECK</span> (audience IN (<span class="str">'everyone'</span>, <span class="str">'sparrow'</span>)),</div></div>
+<div class="line"><div class="ln">19</div><div class="cd">    is_pinned <span class="kw">BOOLEAN</span> <span class="kw">NOT</span> <span class="kw">NULL</span> <span class="kw">DEFAULT</span> <span class="kw">FALSE</span>,</div></div>
+<div class="line"><div class="ln">20</div><div class="cd">    created_by <span class="kw">INTEGER</span> <span class="kw">REFERENCES</span> users(id) <span class="kw">ON</span> <span class="kw">DELETE</span> <span class="kw">SET</span> <span class="kw">NULL</span>,</div></div>
+<div class="line"><div class="ln">21</div><div class="cd">    created_at <span class="kw">TIMESTAMPTZ</span> <span class="kw">NOT</span> <span class="kw">NULL</span> <span class="kw">DEFAULT</span> <span class="kw">NOW</span>()</div></div>
+<div class="line"><div class="ln">22</div><div class="cd">);</div></div>
+<div class="line"><div class="ln">23</div><div class="cd">&nbsp;</div></div>
+<div class="line"><div class="ln">24</div><div class="cd"><span class="kw">CREATE</span> <span class="kw">TABLE</span> <span class="kw">IF</span> <span class="kw">NOT</span> <span class="kw">EXISTS</span> events (</div></div>
+<div class="line"><div class="ln">25</div><div class="cd">    id <span class="kw">SERIAL</span> <span class="kw">PRIMARY</span> <span class="kw">KEY</span>,</div></div>
+<div class="line"><div class="ln">26</div><div class="cd">    title <span class="kw">VARCHAR</span>(200) <span class="kw">NOT</span> <span class="kw">NULL</span>,</div></div>
+<div class="line"><div class="ln">27</div><div class="cd">    description <span class="kw">TEXT</span> <span class="kw">NOT</span> <span class="kw">NULL</span>,</div></div>
+<div class="line"><div class="ln">28</div><div class="cd">    location <span class="kw">VARCHAR</span>(255) <span class="kw">NOT</span> <span class="kw">NULL</span>,</div></div>
+<div class="line"><div class="ln">29</div><div class="cd">    starts_at <span class="kw">TIMESTAMPTZ</span> <span class="kw">NOT</span> <span class="kw">NULL</span>,</div></div>
+<div class="line"><div class="ln">30</div><div class="cd">    created_by <span class="kw">INTEGER</span> <span class="kw">REFERENCES</span> users(id) <span class="kw">ON</span> <span class="kw">DELETE</span> <span class="kw">SET</span> <span class="kw">NULL</span>,</div></div>
+<div class="line"><div class="ln">31</div><div class="cd">    created_at <span class="kw">TIMESTAMPTZ</span> <span class="kw">NOT</span> <span class="kw">NULL</span> <span class="kw">DEFAULT</span> <span class="kw">NOW</span>()</div></div>
+<div class="line"><div class="ln">32</div><div class="cd">);</div></div>
+<div class="line"><div class="ln">33</div><div class="cd">&nbsp;</div></div>
+<div class="line"><div class="ln">34</div><div class="cd"><span class="kw">CREATE</span> <span class="kw">TABLE</span> <span class="kw">IF</span> <span class="kw">NOT</span> <span class="kw">EXISTS</span> event_registrations (</div></div>
+<div class="line"><div class="ln">35</div><div class="cd">    id <span class="kw">SERIAL</span> <span class="kw">PRIMARY</span> <span class="kw">KEY</span>,</div></div>
+<div class="line"><div class="ln">36</div><div class="cd">    event_id <span class="kw">INTEGER</span> <span class="kw">NOT</span> <span class="kw">NULL</span> <span class="kw">REFERENCES</span> events(id) <span class="kw">ON</span> <span class="kw">DELETE</span> <span class="kw">CASCADE</span>,</div></div>
+<div class="line"><div class="ln">37</div><div class="cd">    user_id <span class="kw">INTEGER</span> <span class="kw">NOT</span> <span class="kw">NULL</span> <span class="kw">REFERENCES</span> users(id) <span class="kw">ON</span> <span class="kw">DELETE</span> <span class="kw">CASCADE</span>,</div></div>
+<div class="line"><div class="ln">38</div><div class="cd">    ticket_code <span class="kw">VARCHAR</span>(36) <span class="kw">NOT</span> <span class="kw">NULL</span> <span class="kw">UNIQUE</span>,</div></div>
+<div class="line"><div class="ln">39</div><div class="cd">    checked_in_at <span class="kw">TIMESTAMPTZ</span>,</div></div>
+<div class="line"><div class="ln">40</div><div class="cd">    created_at <span class="kw">TIMESTAMPTZ</span> <span class="kw">NOT</span> <span class="kw">NULL</span> <span class="kw">DEFAULT</span> <span class="kw">NOW</span>(),</div></div>
+<div class="line"><div class="ln">41</div><div class="cd">    <span class="kw">UNIQUE</span> (event_id, user_id)</div></div>
+<div class="line"><div class="ln">42</div><div class="cd">);</div></div>
+<div class="line"><div class="ln">43</div><div class="cd">&nbsp;</div></div>
+<div class="line"><div class="ln">44</div><div class="cd"><span class="kw">CREATE</span> <span class="kw">TABLE</span> <span class="kw">IF</span> <span class="kw">NOT</span> <span class="kw">EXISTS</span> sparrow_applications (</div></div>
+<div class="line"><div class="ln">45</div><div class="cd">    id <span class="kw">SERIAL</span> <span class="kw">PRIMARY</span> <span class="kw">KEY</span>,</div></div>
+<div class="line"><div class="ln">46</div><div class="cd">    user_id <span class="kw">INTEGER</span> <span class="kw">NOT</span> <span class="kw">NULL</span> <span class="kw">REFERENCES</span> users(id) <span class="kw">ON</span> <span class="kw">DELETE</span> <span class="kw">CASCADE</span>,</div></div>
+<div class="line"><div class="ln">47</div><div class="cd">    city <span class="kw">VARCHAR</span>(120) <span class="kw">NOT</span> <span class="kw">NULL</span>,</div></div>
+<div class="line"><div class="ln">48</div><div class="cd">    motivation <span class="kw">TEXT</span> <span class="kw">NOT</span> <span class="kw">NULL</span>,</div></div>
+<div class="line"><div class="ln">49</div><div class="cd">    status <span class="kw">VARCHAR</span>(20) <span class="kw">NOT</span> <span class="kw">NULL</span> <span class="kw">DEFAULT</span> <span class="str">'pending'</span> <span class="kw">CHECK</span> (status IN (<span class="str">'pending'</span>, <span class="str">'approved'</span>, <span class="str">'rejected'</span>)),</div></div>
+<div class="line"><div class="ln">50</div><div class="cd">    reviewed_by <span class="kw">INTEGER</span> <span class="kw">REFERENCES</span> users(id) <span class="kw">ON</span> <span class="kw">DELETE</span> <span class="kw">SET</span> <span class="kw">NULL</span>,</div></div>
+<div class="line"><div class="ln">51</div><div class="cd">    reviewer_note <span class="kw">TEXT</span>,</div></div>
+<div class="line"><div class="ln">52</div><div class="cd">    created_at <span class="kw">TIMESTAMPTZ</span> <span class="kw">NOT</span> <span class="kw">NULL</span> <span class="kw">DEFAULT</span> <span class="kw">NOW</span>()</div></div>
+<div class="line"><div class="ln">53</div><div class="cd">);</div></div></div></div></body></html>

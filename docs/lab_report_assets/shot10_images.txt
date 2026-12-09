@@ -1,0 +1,9 @@
+﻿PS> docker images
+IMAGE                         ID             DISK USAGE   CONTENT SIZE   EXTRA
+dvwa-local:latest             db434deb6559       1.42GB          666MB        
+nova-backend:latest           d0de126d46aa        299MB         71.1MB   U    
+nova-frontend:latest          3ca70f285a2f        104MB         29.3MB   U    
+postgres:16-alpine            f377d590e547        420MB          117MB   U    
+redis:7-alpine                7f7d30b7fdd0       58.5MB         16.9MB        
+ubuntu:latest                 065aa8626841        163MB         45.9MB   U    
+vulnerables/web-dvwa:latest   dae203fe1164        935MB          178MB   U
