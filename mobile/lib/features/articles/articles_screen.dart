@@ -1,11 +1,21 @@
 import 'dart:async';
 
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/api_client.dart';
 import '../../core/cache_storage.dart';
 import '../../core/session_storage.dart';
+import '../../core/ui_widgets.dart';
+import '../../main.dart';
 import '../bookmarks/bookmark_button.dart';
+
+const _allowedAttachmentExtensions = ['doc', 'docx', 'pdf'];
+
+bool _hasAllowedExtension(String filename) {
+  final lower = filename.toLowerCase();
+  return _allowedAttachmentExtensions.any((ext) => lower.endsWith('.$ext'));
+}
 
 const _categories = [
   'All',
@@ -135,56 +145,45 @@ class _ArticlesScreenState extends State<ArticlesScreen> {
           : null,
       body: Column(
         children: [
-          if (_isOffline)
-            Container(
-              width: double.infinity,
-              color: Theme.of(context).colorScheme.secondaryContainer,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              child: const Row(
-                children: [
-                  Icon(Icons.wifi_off, size: 18),
-                  SizedBox(width: 8),
-                  Text(
-                    'Offline - showing saved data',
-                    style: TextStyle(fontWeight: FontWeight.w500),
-                  ),
-                ],
-              ),
-            ),
+          if (_isOffline) const NovaOfflineBanner(),
           Padding(
-            padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
-            child: TextField(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
+            child: NovaSearchBar(
               controller: _searchController,
+              hintText: 'Search articles...',
               onChanged: _onSearchChanged,
-              decoration: InputDecoration(
-                hintText: 'Search articles...',
-                prefixIcon: const Icon(Icons.search),
-                suffixIcon: _searchController.text.isNotEmpty
-                    ? IconButton(
-                        icon: const Icon(Icons.clear),
-                        onPressed: () {
-                          _searchController.clear();
-                          _loadArticles();
-                        },
-                      )
-                    : null,
-                border: const OutlineInputBorder(),
-                isDense: true,
-              ),
+              onClear: () {
+                _searchController.clear();
+                _loadArticles();
+              },
             ),
           ),
           SizedBox(
             height: 48,
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
               itemCount: _categories.length,
               separatorBuilder: (_, _) => const SizedBox(width: 8),
               itemBuilder: (context, index) {
                 final cat = _categories[index];
+                final selected = _selectedCategory == cat;
                 return ChoiceChip(
-                  label: Text(cat),
-                  selected: _selectedCategory == cat,
+                  label: Text(
+                    cat,
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                      color: selected ? NovaColors.gold : NovaColors.slate,
+                    ),
+                  ),
+                  selected: selected,
+                  showCheckmark: false,
+                  selectedColor: NovaColors.slate,
+                  backgroundColor: Colors.white,
+                  side: BorderSide(
+                    color: selected ? NovaColors.slate : NovaColors.border,
+                  ),
                   onSelected: (_) {
                     setState(() => _selectedCategory = cat);
                     _loadArticles();
@@ -197,93 +196,163 @@ class _ArticlesScreenState extends State<ArticlesScreen> {
             child: _loading && _articles.isEmpty
                 ? const Center(child: CircularProgressIndicator())
                 : _articles.isEmpty && _errorMessage != null
-                    ? Center(
-                        child: Padding(
-                          padding: const EdgeInsets.all(24),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Icon(Icons.cloud_off, size: 48),
-                              const SizedBox(height: 12),
-                              Text(_errorMessage!, textAlign: TextAlign.center),
-                              const SizedBox(height: 16),
-                              FilledButton.icon(
-                                onPressed: _loadArticles,
-                                icon: const Icon(Icons.refresh),
-                                label: const Text('Retry'),
-                              ),
-                            ],
-                          ),
-                        ),
+                    ? NovaEmptyState(
+                        icon: Icons.cloud_off_rounded,
+                        title: 'Unable to load articles',
+                        message: _errorMessage!,
+                        onRetry: _loadArticles,
                       )
                     : RefreshIndicator(
+                        color: NovaColors.gold,
+                        backgroundColor: NovaColors.slate,
                         onRefresh: _loadArticles,
                         child: _articles.isEmpty
                             ? ListView(
                                 children: const [
-                                  SizedBox(height: 100),
-                                  Center(child: Text('No articles found.')),
+                                  SizedBox(height: 80),
+                                  NovaEmptyState(
+                                    icon: Icons.auto_stories_outlined,
+                                    title: 'No articles found',
+                                    message:
+                                        'Try another category or search term.',
+                                  ),
                                 ],
                               )
                             : ListView.builder(
-                                padding: const EdgeInsets.all(12),
+                                padding:
+                                    const EdgeInsets.fromLTRB(16, 8, 16, 88),
                                 itemCount: _articles.length,
                                 itemBuilder: (context, index) {
                                   final art = _articles[index];
-                                  return Card(
-                                    margin: const EdgeInsets.only(bottom: 10),
-                                    child: ListTile(
-                                      title: Text(
-                                        art['title'] as String? ?? '',
-                                        style: const TextStyle(
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                      ),
-                                      subtitle: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          const SizedBox(height: 4),
-                                          Text(
-                                            art['body'] as String? ?? '',
-                                            maxLines: 2,
-                                            overflow: TextOverflow.ellipsis,
-                                          ),
-                                          const SizedBox(height: 8),
-                                          Wrap(
-                                            spacing: 6,
-                                            children: [
-                                              Chip(
-                                                label: Text(
-                                                  art['category'] as String? ??
-                                                      '',
-                                                ),
-                                                visualDensity:
-                                                    VisualDensity.compact,
+                                  final author =
+                                      art['author_name'] as String? ?? 'NOVA';
+                                  final body = art['body'] as String? ?? '';
+                                  final attachment =
+                                      art['attachment_filename'] as String?;
+
+                                  return Padding(
+                                    padding: const EdgeInsets.only(bottom: 12),
+                                    child: Material(
+                                      color: Colors.white,
+                                      borderRadius: BorderRadius.circular(14),
+                                      clipBehavior: Clip.antiAlias,
+                                      child: InkWell(
+                                        onTap: () {
+                                          Navigator.of(context).push(
+                                            MaterialPageRoute(
+                                              builder: (_) =>
+                                                  ArticleDetailScreen(
+                                                session: widget.session,
+                                                article: art,
                                               ),
-                                              if (art['author_name'] != null)
-                                                Chip(
-                                                  label: Text(
-                                                    'By ${art['author_name']}',
-                                                  ),
-                                                  visualDensity:
-                                                      VisualDensity.compact,
-                                                ),
-                                            ],
-                                          ),
-                                        ],
-                                      ),
-                                      onTap: () {
-                                        Navigator.of(context).push(
-                                          MaterialPageRoute(
-                                            builder: (_) =>
-                                                ArticleDetailScreen(
-                                              session: widget.session,
-                                              article: art,
+                                            ),
+                                          );
+                                        },
+                                        child: Container(
+                                          padding: const EdgeInsets.all(16),
+                                          decoration: BoxDecoration(
+                                            borderRadius:
+                                                BorderRadius.circular(14),
+                                            border: Border.all(
+                                              color: NovaColors.border,
                                             ),
                                           ),
-                                        );
-                                      },
+                                          child: Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              Row(
+                                                children: [
+                                                  NovaBadge(
+                                                    label: art['category']
+                                                            as String? ??
+                                                        'General',
+                                                    goldTint: true,
+                                                  ),
+                                                  const Spacer(),
+                                                  Text(
+                                                    estimateReadTime(body),
+                                                    style: TextStyle(
+                                                      fontSize: 11.5,
+                                                      color: NovaColors.slate
+                                                          .withValues(
+                                                        alpha: 0.55,
+                                                      ),
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                              const SizedBox(height: 10),
+                                              Text(
+                                                art['title'] as String? ?? '',
+                                                style: const TextStyle(
+                                                  fontSize: 16.5,
+                                                  fontWeight: FontWeight.bold,
+                                                  color: NovaColors.slate,
+                                                  height: 1.25,
+                                                ),
+                                              ),
+                                              const SizedBox(height: 6),
+                                              Text(
+                                                body,
+                                                maxLines: 2,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: TextStyle(
+                                                  fontSize: 13.5,
+                                                  color: NovaColors.slate
+                                                      .withValues(alpha: 0.72),
+                                                  height: 1.45,
+                                                ),
+                                              ),
+                                              const SizedBox(height: 12),
+                                              Row(
+                                                children: [
+                                                  CircleAvatar(
+                                                    radius: 12,
+                                                    backgroundColor:
+                                                        NovaColors.slate,
+                                                    child: Text(
+                                                      author.isNotEmpty
+                                                          ? author[0]
+                                                              .toUpperCase()
+                                                          : 'N',
+                                                      style: const TextStyle(
+                                                        color: NovaColors.gold,
+                                                        fontSize: 11,
+                                                        fontWeight:
+                                                            FontWeight.bold,
+                                                      ),
+                                                    ),
+                                                  ),
+                                                  const SizedBox(width: 8),
+                                                  Expanded(
+                                                    child: Text(
+                                                      author,
+                                                      maxLines: 1,
+                                                      overflow:
+                                                          TextOverflow.ellipsis,
+                                                      style: const TextStyle(
+                                                        fontSize: 12.5,
+                                                        fontWeight:
+                                                            FontWeight.w600,
+                                                        color: NovaColors.slate,
+                                                      ),
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                              if (attachment != null) ...[
+                                                const SizedBox(height: 10),
+                                                NovaBadge(
+                                                  label: attachment,
+                                                  icon: Icons
+                                                      .attach_file_rounded,
+                                                ),
+                                              ],
+                                            ],
+                                          ),
+                                        ),
+                                      ),
                                     ),
                                   );
                                 },
@@ -309,6 +378,10 @@ class ArticleDetailScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final author = article['author_name'] as String? ?? 'NOVA Author';
+    final body = article['body'] as String? ?? '';
+    final attachment = article['attachment_filename'] as String?;
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Article'),
@@ -321,29 +394,118 @@ class ArticleDetailScreen extends StatelessWidget {
         ],
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Chip(label: Text(article['category'] as String? ?? '')),
-            const SizedBox(height: 10),
-            Text(
-              article['title'] as String? ?? '',
-              style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.bold,
+        padding: const EdgeInsets.all(16),
+        child: Card(
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  children: [
+                    NovaBadge(
+                      label: article['category'] as String? ?? 'General',
+                      goldTint: true,
+                    ),
+                    NovaBadge(
+                      label: estimateReadTime(body),
+                      icon: Icons.schedule_rounded,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                Text(
+                  article['title'] as String? ?? '',
+                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                        fontWeight: FontWeight.bold,
+                        color: NovaColors.slate,
+                        height: 1.25,
+                      ),
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    CircleAvatar(
+                      radius: 15,
+                      backgroundColor: NovaColors.slate,
+                      child: Text(
+                        author.isNotEmpty ? author[0].toUpperCase() : 'N',
+                        style: const TextStyle(
+                          color: NovaColors.gold,
+                          fontSize: 13,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Text(
+                      author,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w600,
+                        color: NovaColors.slate,
+                      ),
+                    ),
+                  ],
+                ),
+                if (attachment != null) ...[
+                  const SizedBox(height: 14),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: NovaColors.paper,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: NovaColors.border),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.description_outlined,
+                          color: NovaColors.slate,
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'ATTACHED DOCUMENT',
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w700,
+                                  letterSpacing: 1.0,
+                                  color: NovaColors.gold,
+                                ),
+                              ),
+                              Text(
+                                attachment,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: NovaColors.slate,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
+                ],
+                const Divider(height: 28, color: NovaColors.border),
+                Text(
+                  body,
+                  style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                        color: NovaColors.slate,
+                        height: 1.65,
+                      ),
+                ),
+              ],
             ),
-            const SizedBox(height: 6),
-            Text(
-              'By ${article['author_name'] ?? 'NOVA Author'}',
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-            const Divider(height: 28),
-            Text(
-              article['body'] as String? ?? '',
-              style: Theme.of(context).textTheme.bodyLarge,
-            ),
-          ],
+          ),
         ),
       ),
     );
@@ -401,85 +563,182 @@ class _MyArticlesScreenState extends State<MyArticlesScreen> {
     final bodyCtrl =
         TextEditingController(text: existing?['body'] as String? ?? '');
     String category = existing?['category'] as String? ?? 'Community';
+    String? existingAttachment = existing?['attachment_filename'] as String?;
+    PlatformFile? pickedFile;
+    bool removeExistingAttachment = false;
+    bool saving = false;
 
     final saved = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(existing == null ? 'New Draft Article' : 'Edit Article'),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: titleCtrl,
-                decoration: const InputDecoration(labelText: 'Title'),
-              ),
-              const SizedBox(height: 10),
-              DropdownButtonFormField<String>(
-                initialValue: _categories.contains(category) && category != 'All'
-                    ? category
-                    : 'Community',
-                decoration: const InputDecoration(labelText: 'Category'),
-                items: _categories
-                    .where((c) => c != 'All')
-                    .map((c) => DropdownMenuItem(value: c, child: Text(c)))
-                    .toList(),
-                onChanged: (v) => category = v ?? 'Community',
-              ),
-              const SizedBox(height: 10),
-              TextField(
-                controller: bodyCtrl,
-                maxLines: 5,
-                decoration: const InputDecoration(labelText: 'Body'),
-              ),
-            ],
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: Text(existing == null ? 'New Draft Article' : 'Edit Article'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                TextField(
+                  controller: titleCtrl,
+                  decoration: const InputDecoration(labelText: 'Title'),
+                ),
+                const SizedBox(height: 10),
+                DropdownButtonFormField<String>(
+                  initialValue: _categories.contains(category) && category != 'All'
+                      ? category
+                      : 'Community',
+                  decoration: const InputDecoration(labelText: 'Category'),
+                  items: _categories
+                      .where((c) => c != 'All')
+                      .map((c) => DropdownMenuItem(value: c, child: Text(c)))
+                      .toList(),
+                  onChanged: (v) => category = v ?? 'Community',
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: bodyCtrl,
+                  maxLines: 5,
+                  decoration: const InputDecoration(labelText: 'Body'),
+                ),
+                const SizedBox(height: 14),
+                const Text(
+                  'Attachment (.doc, .docx, or .pdf only)',
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                ),
+                const SizedBox(height: 6),
+                if (pickedFile != null)
+                  Chip(
+                    avatar: const Icon(Icons.attach_file, size: 16),
+                    label: Text(
+                      pickedFile!.name,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    onDeleted: saving
+                        ? null
+                        : () => setDialogState(() => pickedFile = null),
+                  )
+                else if (existingAttachment != null && !removeExistingAttachment)
+                  Chip(
+                    avatar: const Icon(Icons.attach_file, size: 16),
+                    label: Text(
+                      existingAttachment,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    onDeleted: saving
+                        ? null
+                        : () => setDialogState(
+                              () => removeExistingAttachment = true,
+                            ),
+                  ),
+                const SizedBox(height: 4),
+                OutlinedButton.icon(
+                  onPressed: saving
+                      ? null
+                      : () async {
+                          final file = await FilePicker.pickFile(
+                            type: FileType.custom,
+                            allowedExtensions: _allowedAttachmentExtensions,
+                          );
+                          if (file == null) return;
+                          if (!_hasAllowedExtension(file.name)) {
+                            if (ctx.mounted) {
+                              ScaffoldMessenger.of(ctx).showSnackBar(
+                                const SnackBar(
+                                  content: Text(
+                                    'Only .doc, .docx, and .pdf files are allowed',
+                                  ),
+                                ),
+                              );
+                            }
+                            return;
+                          }
+                          setDialogState(() {
+                            pickedFile = file;
+                            removeExistingAttachment = false;
+                          });
+                        },
+                  icon: const Icon(Icons.upload_file),
+                  label: Text(
+                    pickedFile != null ||
+                            (existingAttachment != null &&
+                                !removeExistingAttachment)
+                        ? 'Change File'
+                        : 'Attach File',
+                  ),
+                ),
+              ],
+            ),
           ),
+          actions: [
+            TextButton(
+              onPressed: saving ? null : () => Navigator.pop(ctx, false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: saving
+                  ? null
+                  : () async {
+                      if (titleCtrl.text.trim().isEmpty ||
+                          bodyCtrl.text.trim().isEmpty) {
+                        return;
+                      }
+                      setDialogState(() => saving = true);
+                      try {
+                        Map<String, dynamic> articleData;
+                        if (existing == null) {
+                          articleData = await ApiClient.post(
+                            '/articles',
+                            token: widget.session.token,
+                            body: {
+                              'title': titleCtrl.text.trim(),
+                              'body': bodyCtrl.text.trim(),
+                              'category': category,
+                            },
+                          ) as Map<String, dynamic>;
+                        } else {
+                          articleData = await ApiClient.patch(
+                            '/articles/${existing['id']}',
+                            token: widget.session.token,
+                            body: {
+                              'title': titleCtrl.text.trim(),
+                              'body': bodyCtrl.text.trim(),
+                              'category': category,
+                            },
+                          ) as Map<String, dynamic>;
+                        }
+
+                        final articleId = articleData['id'] as int;
+                        if (pickedFile != null) {
+                          final bytes = await pickedFile!.readAsBytes();
+                          await ApiClient.postMultipart(
+                            '/articles/$articleId/attachment',
+                            fieldName: 'file',
+                            filename: pickedFile!.name,
+                            bytes: bytes,
+                            token: widget.session.token,
+                          );
+                        } else if (existing != null &&
+                            removeExistingAttachment) {
+                          await ApiClient.delete(
+                            '/articles/$articleId/attachment',
+                            token: widget.session.token,
+                          );
+                        }
+
+                        if (ctx.mounted) Navigator.pop(ctx, true);
+                      } on ApiException catch (e) {
+                        setDialogState(() => saving = false);
+                        if (ctx.mounted) {
+                          ScaffoldMessenger.of(ctx).showSnackBar(
+                            SnackBar(content: Text(e.message)),
+                          );
+                        }
+                      }
+                    },
+              child: Text(saving ? 'Saving...' : 'Save Draft'),
+            ),
+          ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () async {
-              if (titleCtrl.text.trim().isEmpty ||
-                  bodyCtrl.text.trim().isEmpty) {
-                return;
-              }
-              try {
-                if (existing == null) {
-                  await ApiClient.post(
-                    '/articles',
-                    token: widget.session.token,
-                    body: {
-                      'title': titleCtrl.text.trim(),
-                      'body': bodyCtrl.text.trim(),
-                      'category': category,
-                    },
-                  );
-                } else {
-                  await ApiClient.patch(
-                    '/articles/${existing['id']}',
-                    token: widget.session.token,
-                    body: {
-                      'title': titleCtrl.text.trim(),
-                      'body': bodyCtrl.text.trim(),
-                      'category': category,
-                    },
-                  );
-                }
-                if (ctx.mounted) Navigator.pop(ctx, true);
-              } on ApiException catch (e) {
-                if (ctx.mounted) {
-                  ScaffoldMessenger.of(ctx).showSnackBar(
-                    SnackBar(content: Text(e.message)),
-                  );
-                }
-              }
-            },
-            child: const Text('Save Draft'),
-          ),
-        ],
       ),
     );
 
@@ -565,6 +824,19 @@ class _MyArticlesScreenState extends State<MyArticlesScreen> {
                                       ],
                                     ),
                                     Text('Category: ${art['category']}'),
+                                    if (art['attachment_filename'] != null) ...[
+                                      const SizedBox(height: 6),
+                                      Chip(
+                                        avatar: const Icon(
+                                          Icons.attach_file,
+                                          size: 16,
+                                        ),
+                                        label: Text(
+                                          art['attachment_filename'] as String,
+                                        ),
+                                        visualDensity: VisualDensity.compact,
+                                      ),
+                                    ],
                                     if (status == 'rejected' &&
                                         rejectReason != null) ...[
                                       const SizedBox(height: 8),

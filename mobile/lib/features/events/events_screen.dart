@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import '../../core/api_client.dart';
 import '../../core/cache_storage.dart';
 import '../../core/session_storage.dart';
+import '../../core/ui_widgets.dart';
+import '../../main.dart';
 import '../bookmarks/bookmark_button.dart';
 import 'ticket_screen.dart';
 
@@ -105,150 +107,267 @@ class _EventsScreenState extends State<EventsScreen> {
     }
 
     if (_events.isEmpty && _errorMessage != null) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.cloud_off, size: 48),
-              const SizedBox(height: 12),
-              Text(_errorMessage!, textAlign: TextAlign.center),
-              const SizedBox(height: 16),
-              FilledButton.icon(
-                onPressed: () {
-                  setState(() {
-                    _loading = true;
-                    _errorMessage = null;
-                  });
-                  _loadCacheThenNetwork();
-                },
-                icon: const Icon(Icons.refresh),
-                label: const Text('Retry'),
-              ),
-            ],
-          ),
-        ),
+      return NovaEmptyState(
+        icon: Icons.cloud_off_rounded,
+        title: 'Unable to load events',
+        message: _errorMessage!,
+        onRetry: () {
+          setState(() {
+            _loading = true;
+            _errorMessage = null;
+          });
+          _loadCacheThenNetwork();
+        },
       );
     }
 
     return Column(
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
-          child: TextField(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
+          child: NovaSearchBar(
             controller: _searchController,
+            hintText: 'Search events...',
             onChanged: _onSearchChanged,
-            decoration: InputDecoration(
-              hintText: 'Search events...',
-              prefixIcon: const Icon(Icons.search),
-              suffixIcon: _searchController.text.isNotEmpty
-                  ? IconButton(
-                      icon: const Icon(Icons.clear),
-                      onPressed: () {
-                        _searchController.clear();
-                        setState(() => _loading = true);
-                        _loadCacheThenNetwork();
-                      },
-                    )
-                  : null,
-              border: const OutlineInputBorder(),
-              isDense: true,
-            ),
+            onClear: () {
+              _searchController.clear();
+              setState(() => _loading = true);
+              _loadCacheThenNetwork();
+            },
           ),
         ),
-        if (_isOffline)
-          Container(
-            width: double.infinity,
-            color: Theme.of(context).colorScheme.secondaryContainer,
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            child: Row(
-              children: [
-                Icon(
-                  Icons.wifi_off,
-                  size: 18,
-                  color: Theme.of(context).colorScheme.onSecondaryContainer,
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  'Offline - showing saved data',
-                  style: TextStyle(
-                    color: Theme.of(context).colorScheme.onSecondaryContainer,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ],
-            ),
-          ),
+        if (_isOffline) const NovaOfflineBanner(),
         Expanded(
           child: RefreshIndicator(
+            color: NovaColors.gold,
+            backgroundColor: NovaColors.slate,
             onRefresh: _loadCacheThenNetwork,
-            child: _events.isEmpty
-                ? ListView(
-                    children: const [
-                      SizedBox(height: 120),
-                      Center(child: Text('No upcoming events.')),
-                    ],
-                  )
-                : ListView.builder(
-                    padding: const EdgeInsets.all(12),
-                    itemCount: _events.length,
-                    itemBuilder: (context, index) {
-                      final ev = _events[index];
-                      final isRegistered = ev['is_registered'] == true;
-                      final regCount = ev['registration_count'] ?? 0;
+            child: ListView.builder(
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 24),
+              itemCount: _events.isEmpty ? 2 : _events.length + 1,
+              itemBuilder: (context, index) {
+                if (index == 0) {
+                  final rsvpCount =
+                      _events.where((e) => e['is_registered'] == true).length;
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 14),
+                    child: NovaHeroBanner(
+                      eyebrow: 'Meetups & Circles',
+                      title: 'Upcoming Events',
+                      subtitle: rsvpCount > 0
+                          ? '${_events.length} scheduled • You joined $rsvpCount'
+                          : '${_events.length} scheduled gatherings near you',
+                      trailing: Container(
+                        width: 44,
+                        height: 44,
+                        decoration: BoxDecoration(
+                          color: NovaColors.gold.withValues(alpha: 0.15),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: const Icon(
+                          Icons.event_rounded,
+                          color: NovaColors.gold,
+                        ),
+                      ),
+                    ),
+                  );
+                }
 
-                      return Card(
-                        margin: const EdgeInsets.only(bottom: 10),
-                        child: ListTile(
-                          title: Text(
-                            ev['title'] as String? ?? '',
-                            style: const TextStyle(fontWeight: FontWeight.bold),
+                if (_events.isEmpty) {
+                  return const Padding(
+                    padding: EdgeInsets.only(top: 40),
+                    child: NovaEmptyState(
+                      icon: Icons.event_busy_outlined,
+                      title: 'No upcoming events',
+                      message: 'Check back soon for new reading meetups.',
+                    ),
+                  );
+                }
+
+                final ev = _events[index - 1];
+                final isRegistered = ev['is_registered'] == true;
+                final regCount = ev['registration_count'] ?? 0;
+                final dt = DateTime.tryParse(ev['starts_at'] as String? ?? '')
+                    ?.toLocal();
+
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: Material(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(14),
+                    clipBehavior: Clip.antiAlias,
+                    child: InkWell(
+                      onTap: () async {
+                        await Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => EventDetailScreen(
+                              session: widget.session,
+                              initialEvent: ev,
+                            ),
                           ),
-                          subtitle: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const SizedBox(height: 4),
-                              Text('${ev['location']} • ${_formatDate(ev['starts_at'] as String?)}'),
-                              const SizedBox(height: 6),
-                              Wrap(
-                                spacing: 6,
+                        );
+                        _loadCacheThenNetwork();
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(
+                            color: isRegistered
+                                ? NovaColors.gold.withValues(alpha: 0.65)
+                                : NovaColors.border,
+                          ),
+                        ),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            _DateBlock(date: dt),
+                            const SizedBox(width: 14),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Chip(
-                                    label: Text('$regCount registered'),
-                                    visualDensity: VisualDensity.compact,
-                                  ),
-                                  if (isRegistered)
-                                    Chip(
-                                      label: const Text('Registered'),
-                                      backgroundColor: Theme.of(context)
-                                          .colorScheme
-                                          .primaryContainer,
-                                      visualDensity: VisualDensity.compact,
+                                  Text(
+                                    ev['title'] as String? ?? '',
+                                    style: const TextStyle(
+                                      fontSize: 15.5,
+                                      fontWeight: FontWeight.bold,
+                                      color: NovaColors.slate,
+                                      height: 1.25,
                                     ),
+                                  ),
+                                  const SizedBox(height: 6),
+                                  Row(
+                                    children: [
+                                      Icon(
+                                        Icons.location_on_outlined,
+                                        size: 14,
+                                        color: NovaColors.slate
+                                            .withValues(alpha: 0.55),
+                                      ),
+                                      const SizedBox(width: 4),
+                                      Expanded(
+                                        child: Text(
+                                          ev['location'] as String? ?? '',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            fontSize: 12.5,
+                                            color: NovaColors.slate
+                                                .withValues(alpha: 0.72),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Row(
+                                    children: [
+                                      Icon(
+                                        Icons.schedule_rounded,
+                                        size: 14,
+                                        color: NovaColors.slate
+                                            .withValues(alpha: 0.55),
+                                      ),
+                                      const SizedBox(width: 4),
+                                      Text(
+                                        _formatTime(dt),
+                                        style: TextStyle(
+                                          fontSize: 12.5,
+                                          color: NovaColors.slate
+                                              .withValues(alpha: 0.72),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 10),
+                                  Wrap(
+                                    spacing: 6,
+                                    runSpacing: 6,
+                                    children: [
+                                      NovaBadge(
+                                        label: '$regCount going',
+                                        icon: Icons.people_outline_rounded,
+                                      ),
+                                      if (isRegistered)
+                                        const NovaBadge(
+                                          label: 'REGISTERED',
+                                          icon: Icons.check_circle_rounded,
+                                          dark: true,
+                                        ),
+                                    ],
+                                  ),
                                 ],
                               ),
-                            ],
-                          ),
-                          onTap: () async {
-                            await Navigator.of(context).push(
-                              MaterialPageRoute(
-                                builder: (_) => EventDetailScreen(
-                                  session: widget.session,
-                                  initialEvent: ev,
-                                ),
+                            ),
+                            Padding(
+                              padding: const EdgeInsets.only(top: 18),
+                              child: Icon(
+                                Icons.chevron_right_rounded,
+                                color: NovaColors.slate.withValues(alpha: 0.35),
                               ),
-                            );
-                            // Refresh list when returning in case RSVP state changed.
-                            _loadCacheThenNetwork();
-                          },
+                            ),
+                          ],
                         ),
-                      );
-                    },
+                      ),
+                    ),
                   ),
+                );
+              },
+            ),
           ),
         ),
       ],
+    );
+  }
+}
+
+class _DateBlock extends StatelessWidget {
+  final DateTime? date;
+
+  const _DateBlock({required this.date});
+
+  @override
+  Widget build(BuildContext context) {
+    const months = [
+      'JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN',
+      'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC',
+    ];
+    final month = date != null ? months[date!.month - 1] : '--';
+    final day = date != null ? date!.day.toString().padLeft(2, '0') : '--';
+
+    return Container(
+      width: 56,
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      decoration: BoxDecoration(
+        color: NovaColors.slate,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: NovaColors.gold.withValues(alpha: 0.4)),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            month,
+            style: const TextStyle(
+              color: NovaColors.gold,
+              fontSize: 10.5,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 1.0,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            day,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 20,
+              fontWeight: FontWeight.bold,
+              height: 1.05,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -332,6 +451,8 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
   Widget build(BuildContext context) {
     final isRegistered = _event['is_registered'] == true;
     final regCount = _event['registration_count'] ?? 0;
+    final dt = DateTime.tryParse(_event['starts_at'] as String? ?? '')
+        ?.toLocal();
 
     return Scaffold(
       appBar: AppBar(
@@ -345,92 +466,194 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
         ],
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.all(16),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              _event['title'] as String? ?? '',
-              style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
-            ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                const Icon(Icons.location_on_outlined, size: 18),
-                const SizedBox(width: 6),
-                Expanded(child: Text(_event['location'] as String? ?? '')),
-              ],
-            ),
-            const SizedBox(height: 6),
-            Row(
-              children: [
-                const Icon(Icons.schedule, size: 18),
-                const SizedBox(width: 6),
-                Text(_formatDate(_event['starts_at'] as String?)),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 8,
-              children: [
-                Chip(label: Text('$regCount registered')),
-                Chip(
-                  label: Text(isRegistered ? 'You are registered' : 'Not registered'),
-                ),
-              ],
-            ),
-            const Divider(height: 28),
-            Text(
-              _event['description'] as String? ?? '',
-              style: Theme.of(context).textTheme.bodyLarge,
-            ),
-            const SizedBox(height: 28),
-            if (isRegistered) ...[
-              SizedBox(
-                width: double.infinity,
-                child: OutlinedButton.icon(
-                  onPressed: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => TicketScreen(
-                          session: widget.session,
-                          event: _event,
+            Container(
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                color: NovaColors.slate,
+                borderRadius: BorderRadius.circular(16),
+                border:
+                    Border.all(color: NovaColors.gold.withValues(alpha: 0.35)),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _DateBlock(date: dt),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          _event['title'] as String? ?? '',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 20,
+                            fontWeight: FontWeight.bold,
+                            height: 1.25,
+                          ),
                         ),
-                      ),
-                    );
-                  },
-                  icon: const Icon(Icons.qr_code),
-                  label: const Text('My Ticket'),
+                        const SizedBox(height: 10),
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 6,
+                          children: [
+                            NovaBadge(
+                              label: '$regCount registered',
+                              icon: Icons.people_outline_rounded,
+                              goldTint: false,
+                            ),
+                            if (isRegistered)
+                              const NovaBadge(
+                                label: 'YOU ARE GOING',
+                                icon: Icons.check_circle_rounded,
+                                goldTint: true,
+                              ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 14),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  children: [
+                    Row(
+                      children: [
+                        const Icon(
+                          Icons.location_on_outlined,
+                          size: 20,
+                          color: NovaColors.slate,
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            _event['location'] as String? ?? '',
+                            style: const TextStyle(
+                              fontSize: 14.5,
+                              fontWeight: FontWeight.w500,
+                              color: NovaColors.slate,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const Divider(height: 22, color: NovaColors.border),
+                    Row(
+                      children: [
+                        const Icon(
+                          Icons.schedule_rounded,
+                          size: 20,
+                          color: NovaColors.slate,
+                        ),
+                        const SizedBox(width: 10),
+                        Text(
+                          _formatDate(_event['starts_at'] as String?),
+                          style: const TextStyle(
+                            fontSize: 14.5,
+                            fontWeight: FontWeight.w500,
+                            color: NovaColors.slate,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
+              ),
+            ),
+            const SizedBox(height: 14),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(18),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'ABOUT THIS EVENT',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 1.2,
+                        color: NovaColors.gold,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      _event['description'] as String? ?? '',
+                      style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                            color: NovaColors.slate,
+                            height: 1.6,
+                          ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 20),
+            if (isRegistered) ...[
+              OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: NovaColors.slate,
+                  side: const BorderSide(color: NovaColors.slate),
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+                onPressed: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => TicketScreen(
+                        session: widget.session,
+                        event: _event,
+                      ),
+                    ),
+                  );
+                },
+                icon: const Icon(Icons.qr_code_rounded),
+                label: const Text('View My QR Ticket'),
               ),
               const SizedBox(height: 10),
             ],
-            SizedBox(
-              width: double.infinity,
-              child: isRegistered
-                  ? OutlinedButton(
-                      onPressed: _submitting ? null : _toggleRegistration,
-                      child: _submitting
-                          ? const SizedBox(
-                              height: 18,
-                              width: 18,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : const Text('Cancel Registration'),
-                    )
-                  : FilledButton(
-                      onPressed: _submitting ? null : _toggleRegistration,
-                      child: _submitting
-                          ? const SizedBox(
-                              height: 18,
-                              width: 18,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : const Text('Register'),
+            isRegistered
+                ? OutlinedButton(
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
                     ),
-            ),
+                    onPressed: _submitting ? null : _toggleRegistration,
+                    child: _submitting
+                        ? const SizedBox(
+                            height: 18,
+                            width: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Text('Cancel Registration'),
+                  )
+                : FilledButton.icon(
+                    onPressed: _submitting ? null : _toggleRegistration,
+                    icon: const Icon(Icons.how_to_reg_rounded, size: 18),
+                    label: _submitting
+                        ? const SizedBox(
+                            height: 18,
+                            width: 18,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: NovaColors.gold,
+                            ),
+                          )
+                        : const Text('Register for Event'),
+                  ),
           ],
         ),
       ),
@@ -447,4 +670,11 @@ String _formatDate(String? iso) {
   final hh = dt.hour.toString().padLeft(2, '0');
   final min = dt.minute.toString().padLeft(2, '0');
   return '${dt.year}-$mm-$dd $hh:$min';
+}
+
+String _formatTime(DateTime? dt) {
+  if (dt == null) return '';
+  final hh = dt.hour.toString().padLeft(2, '0');
+  final min = dt.minute.toString().padLeft(2, '0');
+  return '$hh:$min';
 }

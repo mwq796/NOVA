@@ -912,6 +912,7 @@ th.sortable:hover {
   max-height: 90vh;
   background: #ffffff;
   border-radius: 12px;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   box-shadow: 0 24px 60px rgba(15, 23, 42, 0.35);
@@ -927,22 +928,27 @@ th.sortable:hover {
   justify-content: space-between;
   gap: 1rem;
   padding: 1rem 1.35rem;
-  border-bottom: 1px solid var(--nova-border);
+  background: var(--nova-slate);
+  border-bottom: 2px solid var(--nova-gold);
 }
 
 .modal-header h2 {
   margin: 0;
   font-size: 1.15rem;
-  color: var(--nova-slate);
+  color: var(--nova-gold);
 }
 
 .modal-close {
   background: transparent;
   border: none;
-  color: var(--nova-muted);
+  color: #e5e7eb;
   font-size: 1.5rem;
   line-height: 1;
   padding: 0;
+}
+
+.modal-close:hover {
+  color: var(--nova-gold);
 }
 
 .modal-body {

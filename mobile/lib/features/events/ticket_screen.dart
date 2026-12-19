@@ -3,8 +3,10 @@ import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../core/api_client.dart';
 import '../../core/session_storage.dart';
+import '../../core/ui_widgets.dart';
+import '../../main.dart';
 
-/// Shows the logged-in user's QR ticket for an event (Phase 7E).
+/// Shows the logged-in user's QR ticket styled like an event pass (Phase 7E).
 class TicketScreen extends StatefulWidget {
   final UserSession session;
   final Map<String, dynamic> event;
@@ -31,6 +33,10 @@ class _TicketScreenState extends State<TicketScreen> {
   }
 
   Future<void> _loadTicket() async {
+    setState(() {
+      _loading = true;
+      _errorText = null;
+    });
     try {
       final data = await ApiClient.get(
         '/events/${widget.event['id']}/my-ticket',
@@ -57,38 +63,113 @@ class _TicketScreenState extends State<TicketScreen> {
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _errorText != null
-              ? Center(child: Text(_errorText!))
+              ? NovaEmptyState(
+                  icon: Icons.confirmation_number_outlined,
+                  title: 'Ticket unavailable',
+                  message: _errorText!,
+                  onRetry: _loadTicket,
+                )
               : Center(
                   child: SingleChildScrollView(
-                    padding: const EdgeInsets.all(24),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          widget.event['title'] as String? ?? '',
-                          style: Theme.of(context)
-                              .textTheme
-                              .titleLarge
-                              ?.copyWith(fontWeight: FontWeight.bold),
-                          textAlign: TextAlign.center,
+                    padding: const EdgeInsets.all(20),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 380),
+                      child: Card(
+                        clipBehavior: Clip.antiAlias,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              width: double.infinity,
+                              color: NovaColors.slate,
+                              padding: const EdgeInsets.all(20),
+                              child: Column(
+                                children: [
+                                  const Text(
+                                    'NOVA EVENT PASS',
+                                    style: TextStyle(
+                                      color: NovaColors.gold,
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w700,
+                                      letterSpacing: 1.8,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  Text(
+                                    widget.event['title'] as String? ?? '',
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 19,
+                                      fontWeight: FontWeight.bold,
+                                      height: 1.25,
+                                    ),
+                                    textAlign: TextAlign.center,
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const ColoredBox(
+                              color: NovaColors.gold,
+                              child: SizedBox(height: 2, width: double.infinity),
+                            ),
+                            Padding(
+                              padding: const EdgeInsets.all(24),
+                              child: Column(
+                                children: [
+                                  Container(
+                                    padding: const EdgeInsets.all(14),
+                                    decoration: BoxDecoration(
+                                      color: Colors.white,
+                                      borderRadius: BorderRadius.circular(14),
+                                      border: Border.all(
+                                        color: NovaColors.border,
+                                      ),
+                                    ),
+                                    child: QrImageView(
+                                      data: _ticketCode!,
+                                      version: QrVersions.auto,
+                                      size: 210,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 16),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                      vertical: 8,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: NovaColors.paper,
+                                      borderRadius: BorderRadius.circular(8),
+                                      border: Border.all(
+                                        color: NovaColors.border,
+                                      ),
+                                    ),
+                                    child: SelectableText(
+                                      _ticketCode!,
+                                      style: const TextStyle(
+                                        fontFamily: 'monospace',
+                                        fontSize: 12,
+                                        color: NovaColors.slate,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 12),
+                                  Text(
+                                    'Show this QR pass to the admin at the entrance.',
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      color: NovaColors.slate
+                                          .withValues(alpha: 0.65),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
                         ),
-                        const SizedBox(height: 20),
-                        QrImageView(
-                          data: _ticketCode!,
-                          version: QrVersions.auto,
-                          size: 240,
-                        ),
-                        const SizedBox(height: 16),
-                        Text(
-                          _ticketCode!,
-                          style: const TextStyle(fontFamily: 'monospace'),
-                        ),
-                        const SizedBox(height: 8),
-                        const Text(
-                          'Show this code to the admin at the entrance.',
-                          textAlign: TextAlign.center,
-                        ),
-                      ],
+                      ),
                     ),
                   ),
                 ),

@@ -267,6 +267,7 @@ def list_all_articles(
             category=article.category,
             status=article.status,
             reject_reason=article.reject_reason,
+            attachment_filename=article.attachment_filename,
             reviewed_by=article.reviewed_by,
             created_at=article.created_at,
             published_at=article.published_at,

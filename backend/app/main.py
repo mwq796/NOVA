@@ -30,10 +30,11 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-# Restrict CORS to the React admin panel origin(s)
+# Restrict CORS to configured admin origin(s) plus local dev ports (e.g. Flutter Web in Chrome)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.CORS_ORIGINS,
+    allow_origin_regex=r"^http://(localhost|127\.0\.0\.1)(:\d+)?$",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

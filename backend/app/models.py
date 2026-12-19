@@ -103,6 +103,8 @@ class Article(Base):
     category = Column(String(80), nullable=False)
     status = Column(String(20), nullable=False, default="draft")
     reject_reason = Column(Text, nullable=True)
+    attachment_filename = Column(String(255), nullable=True)
+    attachment_path = Column(String(255), nullable=True)
     reviewed_by = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
     published_at = Column(DateTime(timezone=True), nullable=True)

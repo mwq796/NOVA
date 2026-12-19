@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import '../../core/api_client.dart';
 import '../../core/cache_storage.dart';
 import '../../core/session_storage.dart';
+import '../../core/ui_widgets.dart';
+import '../../main.dart';
 
 /// Screen 4: Announcements feed using cache-then-network offline caching.
 class AnnouncementsScreen extends StatefulWidget {
@@ -99,134 +101,206 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final firstName = widget.session.fullName.trim().split(' ').first;
+
     if (_loading && _items.isEmpty) {
       return const Center(child: CircularProgressIndicator());
     }
 
-    // No cache and network failed: show empty state with Retry button.
     if (_items.isEmpty && _errorMessage != null) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.cloud_off, size: 48),
-              const SizedBox(height: 12),
-              Text(_errorMessage!, textAlign: TextAlign.center),
-              const SizedBox(height: 16),
-              FilledButton.icon(
-                onPressed: () {
-                  setState(() {
-                    _loading = true;
-                    _errorMessage = null;
-                  });
-                  _loadCacheThenNetwork();
-                },
-                icon: const Icon(Icons.refresh),
-                label: const Text('Retry'),
-              ),
-            ],
-          ),
-        ),
+      return NovaEmptyState(
+        icon: Icons.cloud_off_rounded,
+        title: 'Unable to load announcements',
+        message: _errorMessage!,
+        onRetry: () {
+          setState(() {
+            _loading = true;
+            _errorMessage = null;
+          });
+          _loadCacheThenNetwork();
+        },
       );
     }
 
     return Column(
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
-          child: TextField(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
+          child: NovaSearchBar(
             controller: _searchController,
+            hintText: 'Search announcements...',
             onChanged: _onSearchChanged,
-            decoration: InputDecoration(
-              hintText: 'Search announcements...',
-              prefixIcon: const Icon(Icons.search),
-              suffixIcon: _searchController.text.isNotEmpty
-                  ? IconButton(
-                      icon: const Icon(Icons.clear),
-                      onPressed: () {
-                        _searchController.clear();
-                        setState(() => _loading = true);
-                        _loadCacheThenNetwork();
-                      },
-                    )
-                  : null,
-              border: const OutlineInputBorder(),
-              isDense: true,
-            ),
+            onClear: () {
+              _searchController.clear();
+              setState(() => _loading = true);
+              _loadCacheThenNetwork();
+            },
           ),
         ),
-        if (_isOffline) const _OfflineBanner(),
+        if (_isOffline) const NovaOfflineBanner(),
         Expanded(
           child: RefreshIndicator(
+            color: NovaColors.gold,
+            backgroundColor: NovaColors.slate,
             onRefresh: _loadCacheThenNetwork,
-            child: _items.isEmpty
-                ? ListView(
-                    children: const [
-                      SizedBox(height: 120),
-                      Center(child: Text('No announcements yet.')),
-                    ],
-                  )
-                : ListView.builder(
-                    padding: const EdgeInsets.all(12),
-                    itemCount: _items.length,
-                    itemBuilder: (context, index) {
-                      final item = _items[index];
-                      final isPinned = item['is_pinned'] == true;
-                      final isSparrow = item['audience'] == 'sparrow';
+            child: ListView.builder(
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 24),
+              itemCount: _items.isEmpty ? 2 : _items.length + 1,
+              itemBuilder: (context, index) {
+                if (index == 0) {
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 14),
+                    child: NovaHeroBanner(
+                      eyebrow: 'Community Feed',
+                      title: 'Welcome, $firstName',
+                      subtitle: _items.length == 1
+                          ? '1 announcement available for you'
+                          : '${_items.length} announcements available for you',
+                      trailing: Container(
+                        width: 44,
+                        height: 44,
+                        decoration: BoxDecoration(
+                          color: NovaColors.gold.withValues(alpha: 0.15),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: const Icon(
+                          Icons.campaign_rounded,
+                          color: NovaColors.gold,
+                        ),
+                      ),
+                    ),
+                  );
+                }
 
-                      return Card(
-                        margin: const EdgeInsets.only(bottom: 10),
-                        child: ListTile(
-                          title: Text(
-                            item['title'] as String? ?? '',
-                            style: const TextStyle(fontWeight: FontWeight.bold),
+                if (_items.isEmpty) {
+                  return const Padding(
+                    padding: EdgeInsets.only(top: 40),
+                    child: NovaEmptyState(
+                      icon: Icons.inbox_outlined,
+                      title: 'No announcements found',
+                      message: 'Pull down to refresh or try another search.',
+                    ),
+                  );
+                }
+
+                final item = _items[index - 1];
+                final isPinned = item['is_pinned'] == true;
+                final isSparrow = item['audience'] == 'sparrow';
+
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: Material(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(14),
+                    clipBehavior: Clip.antiAlias,
+                    child: InkWell(
+                      onTap: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) =>
+                                AnnouncementDetailScreen(item: item),
                           ),
-                          subtitle: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                        );
+                      },
+                      child: Container(
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: NovaColors.border),
+                        ),
+                        child: IntrinsicHeight(
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              const SizedBox(height: 4),
-                              Text(
-                                item['body'] as String? ?? '',
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                              if (isPinned || isSparrow) ...[
-                                const SizedBox(height: 8),
-                                Wrap(
-                                  spacing: 6,
-                                  children: [
-                                    if (isPinned)
-                                      const Chip(
-                                        label: Text('Pinned'),
-                                        visualDensity: VisualDensity.compact,
+                              if (isPinned)
+                                Container(width: 4, color: NovaColors.gold),
+                              Expanded(
+                                child: Padding(
+                                  padding: const EdgeInsets.all(16),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Row(
+                                        children: [
+                                          Expanded(
+                                            child: Wrap(
+                                              spacing: 6,
+                                              runSpacing: 6,
+                                              children: [
+                                                if (isPinned)
+                                                  const NovaBadge(
+                                                    label: 'PINNED',
+                                                    icon: Icons.push_pin_rounded,
+                                                    goldTint: true,
+                                                  ),
+                                                if (isSparrow)
+                                                  const NovaBadge(
+                                                    label: 'SPARROW',
+                                                    icon: Icons.star_rounded,
+                                                    dark: true,
+                                                  ),
+                                                if (!isPinned && !isSparrow)
+                                                  const NovaBadge(
+                                                    label: 'PUBLIC',
+                                                    icon: Icons.public_rounded,
+                                                  ),
+                                              ],
+                                            ),
+                                          ),
+                                          Text(
+                                            _formatShortDate(
+                                              item['created_at'] as String?,
+                                            ),
+                                            style: TextStyle(
+                                              fontSize: 11.5,
+                                              color: NovaColors.slate
+                                                  .withValues(alpha: 0.55),
+                                            ),
+                                          ),
+                                        ],
                                       ),
-                                    if (isSparrow)
-                                      Chip(
-                                        label: const Text('Sparrow'),
-                                        backgroundColor: Theme.of(context)
-                                            .colorScheme
-                                            .tertiaryContainer,
-                                        visualDensity: VisualDensity.compact,
+                                      const SizedBox(height: 10),
+                                      Text(
+                                        item['title'] as String? ?? '',
+                                        style: const TextStyle(
+                                          fontSize: 16,
+                                          fontWeight: FontWeight.bold,
+                                          color: NovaColors.slate,
+                                          height: 1.25,
+                                        ),
                                       ),
-                                  ],
+                                      const SizedBox(height: 6),
+                                      Text(
+                                        item['body'] as String? ?? '',
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontSize: 13.5,
+                                          color: NovaColors.slate
+                                              .withValues(alpha: 0.72),
+                                          height: 1.45,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
                                 ),
-                              ],
+                              ),
+                              Padding(
+                                padding: const EdgeInsets.only(right: 10),
+                                child: Icon(
+                                  Icons.chevron_right_rounded,
+                                  color: NovaColors.slate.withValues(alpha: 0.35),
+                                ),
+                              ),
                             ],
                           ),
-                          onTap: () {
-                            Navigator.of(context).push(
-                              MaterialPageRoute(
-                                builder: (_) =>
-                                    AnnouncementDetailScreen(item: item),
-                              ),
-                            );
-                          },
                         ),
-                      );
-                    },
+                      ),
+                    ),
                   ),
+                );
+              },
+            ),
           ),
         ),
       ],
@@ -243,72 +317,75 @@ class AnnouncementDetailScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isPinned = item['is_pinned'] == true;
-    final audience = item['audience'] as String? ?? 'everyone';
+    final isSparrow = item['audience'] == 'sparrow';
     final createdAt = _formatDate(item['created_at'] as String?);
 
     return Scaffold(
       appBar: AppBar(title: const Text('Announcement')),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Wrap(
-              spacing: 8,
+        padding: const EdgeInsets.all(16),
+        child: Card(
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                if (isPinned) const Chip(label: Text('Pinned')),
-                Chip(label: Text('Audience: $audience')),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  children: [
+                    if (isPinned)
+                      const NovaBadge(
+                        label: 'PINNED',
+                        icon: Icons.push_pin_rounded,
+                        goldTint: true,
+                      ),
+                    NovaBadge(
+                      label: isSparrow ? 'SPARROW ONLY' : 'EVERYONE',
+                      icon: isSparrow ? Icons.star_rounded : Icons.public_rounded,
+                      dark: isSparrow,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                Text(
+                  item['title'] as String? ?? '',
+                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                        fontWeight: FontWeight.bold,
+                        color: NovaColors.slate,
+                        height: 1.25,
+                      ),
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Icon(
+                      Icons.schedule_rounded,
+                      size: 14,
+                      color: NovaColors.slate.withValues(alpha: 0.55),
+                    ),
+                    const SizedBox(width: 5),
+                    Text(
+                      createdAt,
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        color: NovaColors.slate.withValues(alpha: 0.6),
+                      ),
+                    ),
+                  ],
+                ),
+                const Divider(height: 28, color: NovaColors.border),
+                Text(
+                  item['body'] as String? ?? '',
+                  style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                        color: NovaColors.slate,
+                        height: 1.65,
+                      ),
+                ),
               ],
             ),
-            const SizedBox(height: 12),
-            Text(
-              item['title'] as String? ?? '',
-              style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              createdAt,
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-            const Divider(height: 28),
-            Text(
-              item['body'] as String? ?? '',
-              style: Theme.of(context).textTheme.bodyLarge,
-            ),
-          ],
+          ),
         ),
-      ),
-    );
-  }
-}
-
-class _OfflineBanner extends StatelessWidget {
-  const _OfflineBanner();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      color: Theme.of(context).colorScheme.secondaryContainer,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      child: Row(
-        children: [
-          Icon(
-            Icons.wifi_off,
-            size: 18,
-            color: Theme.of(context).colorScheme.onSecondaryContainer,
-          ),
-          const SizedBox(width: 8),
-          Text(
-            'Offline - showing saved data',
-            style: TextStyle(
-              color: Theme.of(context).colorScheme.onSecondaryContainer,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-        ],
       ),
     );
   }
@@ -323,4 +400,15 @@ String _formatDate(String? iso) {
   final hh = dt.hour.toString().padLeft(2, '0');
   final min = dt.minute.toString().padLeft(2, '0');
   return '${dt.year}-$mm-$dd $hh:$min';
+}
+
+String _formatShortDate(String? iso) {
+  if (iso == null) return '';
+  final dt = DateTime.tryParse(iso)?.toLocal();
+  if (dt == null) return '';
+  const months = [
+    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+  ];
+  return '${months[dt.month - 1]} ${dt.day}';
 }

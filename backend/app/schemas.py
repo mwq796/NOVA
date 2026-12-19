@@ -260,6 +260,7 @@ class ArticleOut(BaseModel):
     category: str
     status: str
     reject_reason: str | None = None
+    attachment_filename: str | None = None
     reviewed_by: int | None = None
     created_at: datetime
     published_at: datetime | None = None

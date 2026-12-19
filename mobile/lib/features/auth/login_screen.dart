@@ -6,7 +6,7 @@ import '../home/main_shell.dart';
 import 'auth_service.dart';
 import 'register_screen.dart';
 
-/// Screen 3: Email + password login with validation and server error display.
+/// Screen 3: Email + password login with validation, visibility toggle, and error banner.
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
 
@@ -19,6 +19,7 @@ class _LoginScreenState extends State<LoginScreen> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   bool _loading = false;
+  bool _obscurePassword = true;
   String? _errorText;
 
   @override
@@ -69,7 +70,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     Container(
                       color: NovaColors.slate,
                       padding: const EdgeInsets.symmetric(
-                        vertical: 24,
+                        vertical: 28,
                         horizontal: 20,
                       ),
                       child: Column(
@@ -79,26 +80,47 @@ class _LoginScreenState extends State<LoginScreen> {
                             height: 82,
                             fit: BoxFit.contain,
                           ),
-                          const SizedBox(height: 8),
+                          const SizedBox(height: 10),
                           const Text(
                             'READING COMMUNITY',
                             style: TextStyle(
                               color: NovaColors.gold,
                               fontSize: 11,
                               letterSpacing: 2.0,
-                              fontWeight: FontWeight.w600,
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
                         ],
                       ),
                     ),
+                    const ColoredBox(
+                      color: NovaColors.gold,
+                      child: SizedBox(height: 2, width: double.infinity),
+                    ),
                     Padding(
-                      padding: const EdgeInsets.all(20),
+                      padding: const EdgeInsets.all(22),
                       child: Form(
                         key: _formKey,
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
+                            const Text(
+                              'Welcome back',
+                              style: TextStyle(
+                                fontSize: 20,
+                                fontWeight: FontWeight.bold,
+                                color: NovaColors.slate,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              'Sign in to continue to your reading community.',
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: NovaColors.slate.withValues(alpha: 0.62),
+                              ),
+                            ),
+                            const SizedBox(height: 18),
                             if (_errorText != null) ...[
                               Container(
                                 padding: const EdgeInsets.all(12),
@@ -106,15 +128,29 @@ class _LoginScreenState extends State<LoginScreen> {
                                   color: Theme.of(context)
                                       .colorScheme
                                       .errorContainer,
-                                  borderRadius: BorderRadius.circular(8),
+                                  borderRadius: BorderRadius.circular(10),
                                 ),
-                                child: Text(
-                                  _errorText!,
-                                  style: TextStyle(
-                                    color: Theme.of(context)
-                                        .colorScheme
-                                        .onErrorContainer,
-                                  ),
+                                child: Row(
+                                  children: [
+                                    Icon(
+                                      Icons.error_outline_rounded,
+                                      size: 18,
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .onErrorContainer,
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: Text(
+                                        _errorText!,
+                                        style: TextStyle(
+                                          color: Theme.of(context)
+                                              .colorScheme
+                                              .onErrorContainer,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ),
                               const SizedBox(height: 16),
@@ -124,6 +160,7 @@ class _LoginScreenState extends State<LoginScreen> {
                               keyboardType: TextInputType.emailAddress,
                               decoration: const InputDecoration(
                                 labelText: 'Email',
+                                prefixIcon: Icon(Icons.email_outlined),
                                 border: OutlineInputBorder(),
                               ),
                               validator: (v) {
@@ -135,13 +172,28 @@ class _LoginScreenState extends State<LoginScreen> {
                                 return null;
                               },
                             ),
-                            const SizedBox(height: 16),
+                            const SizedBox(height: 14),
                             TextFormField(
                               controller: _passwordController,
-                              obscureText: true,
-                              decoration: const InputDecoration(
+                              obscureText: _obscurePassword,
+                              decoration: InputDecoration(
                                 labelText: 'Password',
-                                border: OutlineInputBorder(),
+                                prefixIcon:
+                                    const Icon(Icons.lock_outline_rounded),
+                                suffixIcon: IconButton(
+                                  tooltip: _obscurePassword
+                                      ? 'Show password'
+                                      : 'Hide password',
+                                  icon: Icon(
+                                    _obscurePassword
+                                        ? Icons.visibility_outlined
+                                        : Icons.visibility_off_outlined,
+                                  ),
+                                  onPressed: () => setState(
+                                    () => _obscurePassword = !_obscurePassword,
+                                  ),
+                                ),
+                                border: const OutlineInputBorder(),
                               ),
                               validator: (v) {
                                 if (v == null || v.isEmpty) {
@@ -164,7 +216,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                     )
                                   : const Text('Sign In'),
                             ),
-                            const SizedBox(height: 10),
+                            const SizedBox(height: 12),
                             TextButton(
                               onPressed: _loading
                                   ? null

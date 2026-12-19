@@ -106,3 +106,27 @@ export async function apiDownload(path) {
   }
   return response.blob();
 }
+
+// Upload a multipart/form-data request (e.g., article .doc/.docx/.pdf attachment).
+// Do NOT set Content-Type manually so the browser adds the multipart boundary.
+export async function apiUpload(path, formData) {
+  const token = getToken();
+  const headers = token ? { Authorization: `Bearer ${token}` } : {};
+
+  const response = await fetch(`/api${path}`, {
+    method: "POST",
+    headers,
+    body: formData,
+  });
+
+  const data = await response.json().catch(() => ({}));
+
+  if (response.status === 401 && !path.startsWith("/auth/")) {
+    handleUnauthorized();
+    throw makeError("Your session expired. Please log in again.", 401);
+  }
+  if (!response.ok) {
+    throw makeError(data.detail || `Upload failed (${response.status})`, response.status);
+  }
+  return data;
+}

@@ -1,15 +1,43 @@
-from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
+import os
+import uuid
+from pathlib import Path
+
+from fastapi import APIRouter, Depends, File, HTTPException, Query, Response, UploadFile, status
+from fastapi.responses import FileResponse
 from sqlalchemy import func, or_
 from sqlalchemy.orm import Session
 
 from app.audit import log_action
 from app.cache import cache_delete_prefix, cache_get, cache_set
+from app.config import settings
 from app.database import get_db
 from app.models import Article, User
 from app.permissions import require_permission
 from app.schemas import ArticleCreate, ArticleOut, ArticleRejectRequest, ArticleUpdate
 
 router = APIRouter(prefix="/articles", tags=["articles"])
+
+# Only Word documents and PDFs are permitted for article attachments.
+ALLOWED_EXTENSIONS = {".doc", ".docx", ".pdf"}
+MEDIA_TYPES = {
+    ".pdf": "application/pdf",
+    ".doc": "application/msword",
+    ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+}
+
+
+def _article_upload_dir() -> Path:
+    path = Path(settings.UPLOAD_DIR) / "articles"
+    path.mkdir(parents=True, exist_ok=True)
+    return path
+
+
+def _remove_attachment_file(stored_name: str | None) -> None:
+    if not stored_name:
+        return
+    file_path = _article_upload_dir() / os.path.basename(stored_name)
+    if file_path.is_file():
+        file_path.unlink(missing_ok=True)
 
 
 def _serialize_article(article: Article) -> ArticleOut:
@@ -22,6 +50,7 @@ def _serialize_article(article: Article) -> ArticleOut:
         category=article.category,
         status=article.status,
         reject_reason=article.reject_reason,
+        attachment_filename=article.attachment_filename,
         reviewed_by=article.reviewed_by,
         created_at=article.created_at,
         published_at=article.published_at,
@@ -178,6 +207,131 @@ def update_article(
     db.refresh(article)
     cache_delete_prefix("articles:")
     return _serialize_article(article)
+
+
+@router.post("/{article_id}/attachment", response_model=ArticleOut)
+async def upload_article_attachment(
+    article_id: int,
+    file: UploadFile = File(...),
+    current_user: User = Depends(require_permission("article:write")),
+    db: Session = Depends(get_db),
+):
+    """Upload or replace a .doc, .docx, or .pdf attachment on an author's draft/rejected article."""
+    article = db.query(Article).filter(Article.id == article_id).first()
+    if not article:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Article not found")
+
+    if article.author_id != current_user.id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only the author can attach a file to this article",
+        )
+    if article.status not in ("draft", "rejected"):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Only draft or rejected articles can be edited",
+        )
+
+    original_name = os.path.basename(file.filename or "").strip()
+    ext = Path(original_name).suffix.lower()
+    if ext not in ALLOWED_EXTENSIONS:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Only .doc, .docx, and .pdf files are allowed",
+        )
+
+    content = await file.read()
+    if not content:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Uploaded file is empty",
+        )
+    if len(content) > settings.MAX_ATTACHMENT_BYTES:
+        raise HTTPException(
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            detail="File size exceeds the 10 MB limit",
+        )
+
+    # Save under a random UUID name so user filenames can never cause path traversal.
+    stored_name = f"{uuid.uuid4().hex}{ext}"
+    dest = _article_upload_dir() / stored_name
+    dest.write_bytes(content)
+
+    old_stored = article.attachment_path
+    article.attachment_filename = original_name[:255]
+    article.attachment_path = stored_name
+    db.commit()
+    db.refresh(article)
+
+    _remove_attachment_file(old_stored)
+    cache_delete_prefix("articles:")
+    return _serialize_article(article)
+
+
+@router.delete("/{article_id}/attachment", response_model=ArticleOut)
+def delete_article_attachment(
+    article_id: int,
+    current_user: User = Depends(require_permission("article:write")),
+    db: Session = Depends(get_db),
+):
+    """Remove the attachment from an author's draft or rejected article."""
+    article = db.query(Article).filter(Article.id == article_id).first()
+    if not article:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Article not found")
+
+    if article.author_id != current_user.id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only the author can remove this attachment",
+        )
+    if article.status not in ("draft", "rejected"):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Only draft or rejected articles can be edited",
+        )
+
+    old_stored = article.attachment_path
+    article.attachment_filename = None
+    article.attachment_path = None
+    db.commit()
+    db.refresh(article)
+
+    _remove_attachment_file(old_stored)
+    cache_delete_prefix("articles:")
+    return _serialize_article(article)
+
+
+@router.get("/{article_id}/attachment")
+def download_article_attachment(
+    article_id: int,
+    current_user: User = Depends(require_permission("article:read")),
+    db: Session = Depends(get_db),
+):
+    """Download an article's attached .doc, .docx, or .pdf file."""
+    article = db.query(Article).filter(Article.id == article_id).first()
+    if not article:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Article not found")
+
+    if (
+        article.status != "published"
+        and article.author_id != current_user.id
+        and current_user.role != "admin"
+    ):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Article not published")
+
+    if not article.attachment_path or not article.attachment_filename:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No attachment found")
+
+    file_path = _article_upload_dir() / os.path.basename(article.attachment_path)
+    if not file_path.is_file():
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Attachment file missing")
+
+    ext = Path(article.attachment_filename).suffix.lower()
+    return FileResponse(
+        path=str(file_path),
+        media_type=MEDIA_TYPES.get(ext, "application/octet-stream"),
+        filename=article.attachment_filename,
+    )
 
 
 @router.post("/{article_id}/submit", response_model=ArticleOut)

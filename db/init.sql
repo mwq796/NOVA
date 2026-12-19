@@ -61,6 +61,8 @@ CREATE TABLE IF NOT EXISTS articles (
     category VARCHAR(80) NOT NULL,
     status VARCHAR(20) NOT NULL DEFAULT 'draft' CHECK (status IN ('draft', 'pending', 'published', 'rejected')),
     reject_reason TEXT,
+    attachment_filename VARCHAR(255),
+    attachment_path VARCHAR(255),
     reviewed_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     published_at TIMESTAMPTZ
