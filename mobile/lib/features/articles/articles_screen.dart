@@ -1,10 +1,12 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/api_client.dart';
 import '../../core/cache_storage.dart';
+import '../../core/file_download.dart';
 import '../../core/session_storage.dart';
 import '../../core/ui_widgets.dart';
 import '../../main.dart';
@@ -451,48 +453,10 @@ class ArticleDetailScreen extends StatelessWidget {
                 ),
                 if (attachment != null) ...[
                   const SizedBox(height: 14),
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: NovaColors.paper,
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: NovaColors.border),
-                    ),
-                    child: Row(
-                      children: [
-                        const Icon(
-                          Icons.description_outlined,
-                          color: NovaColors.slate,
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Text(
-                                'ATTACHED DOCUMENT',
-                                style: TextStyle(
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w700,
-                                  letterSpacing: 1.0,
-                                  color: NovaColors.gold,
-                                ),
-                              ),
-                              Text(
-                                attachment,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontSize: 13.5,
-                                  fontWeight: FontWeight.w600,
-                                  color: NovaColors.slate,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
+                  _AttachmentDownloadCard(
+                    session: session,
+                    articleId: article['id'] as int,
+                    filename: attachment,
                   ),
                 ],
                 const Divider(height: 28, color: NovaColors.border),
@@ -558,6 +522,7 @@ class _MyArticlesScreenState extends State<MyArticlesScreen> {
   }
 
   Future<void> _openEditor({Map<String, dynamic>? existing}) async {
+    final formKey = GlobalKey<FormState>();
     final titleCtrl =
         TextEditingController(text: existing?['title'] as String? ?? '');
     final bodyCtrl =
@@ -568,120 +533,167 @@ class _MyArticlesScreenState extends State<MyArticlesScreen> {
     bool removeExistingAttachment = false;
     bool saving = false;
 
+    bool isDirty() =>
+        titleCtrl.text != (existing?['title'] as String? ?? '') ||
+        bodyCtrl.text != (existing?['body'] as String? ?? '') ||
+        pickedFile != null ||
+        removeExistingAttachment;
+
+    Future<bool> confirmDiscard(BuildContext ctx) async {
+      if (!isDirty()) return true;
+      final res = await showDialog<bool>(
+        context: ctx,
+        builder: (c) => AlertDialog(
+          title: const Text('Discard changes?'),
+          content: const Text('Your unsaved draft changes will be lost.'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(c, false),
+              child: const Text('Keep Editing'),
+            ),
+            OutlinedButton(
+              onPressed: () => Navigator.pop(c, true),
+              child: const Text('Discard'),
+            ),
+          ],
+        ),
+      );
+      return res == true;
+    }
+
     final saved = await showDialog<bool>(
       context: context,
+      barrierDismissible: false,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
           title: Text(existing == null ? 'New Draft Article' : 'Edit Article'),
           content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                TextField(
-                  controller: titleCtrl,
-                  decoration: const InputDecoration(labelText: 'Title'),
-                ),
-                const SizedBox(height: 10),
-                DropdownButtonFormField<String>(
-                  initialValue: _categories.contains(category) && category != 'All'
-                      ? category
-                      : 'Community',
-                  decoration: const InputDecoration(labelText: 'Category'),
-                  items: _categories
-                      .where((c) => c != 'All')
-                      .map((c) => DropdownMenuItem(value: c, child: Text(c)))
-                      .toList(),
-                  onChanged: (v) => category = v ?? 'Community',
-                ),
-                const SizedBox(height: 10),
-                TextField(
-                  controller: bodyCtrl,
-                  maxLines: 5,
-                  decoration: const InputDecoration(labelText: 'Body'),
-                ),
-                const SizedBox(height: 14),
-                const Text(
-                  'Attachment (.doc, .docx, or .pdf only)',
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
-                ),
-                const SizedBox(height: 6),
-                if (pickedFile != null)
-                  Chip(
-                    avatar: const Icon(Icons.attach_file, size: 16),
-                    label: Text(
-                      pickedFile!.name,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    onDeleted: saving
-                        ? null
-                        : () => setDialogState(() => pickedFile = null),
-                  )
-                else if (existingAttachment != null && !removeExistingAttachment)
-                  Chip(
-                    avatar: const Icon(Icons.attach_file, size: 16),
-                    label: Text(
-                      existingAttachment,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    onDeleted: saving
-                        ? null
-                        : () => setDialogState(
-                              () => removeExistingAttachment = true,
-                            ),
+            child: Form(
+              key: formKey,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  TextFormField(
+                    controller: titleCtrl,
+                    decoration: const InputDecoration(labelText: 'Title'),
+                    validator: (v) => v == null || v.trim().isEmpty
+                        ? 'Title is required'
+                        : null,
                   ),
-                const SizedBox(height: 4),
-                OutlinedButton.icon(
-                  onPressed: saving
-                      ? null
-                      : () async {
-                          final file = await FilePicker.pickFile(
-                            type: FileType.custom,
-                            allowedExtensions: _allowedAttachmentExtensions,
-                          );
-                          if (file == null) return;
-                          if (!_hasAllowedExtension(file.name)) {
-                            if (ctx.mounted) {
-                              ScaffoldMessenger.of(ctx).showSnackBar(
-                                const SnackBar(
-                                  content: Text(
-                                    'Only .doc, .docx, and .pdf files are allowed',
+                  const SizedBox(height: 10),
+                  DropdownButtonFormField<String>(
+                    initialValue:
+                        _categories.contains(category) && category != 'All'
+                            ? category
+                            : 'Community',
+                    decoration: const InputDecoration(labelText: 'Category'),
+                    items: _categories
+                        .where((c) => c != 'All')
+                        .map((c) => DropdownMenuItem(value: c, child: Text(c)))
+                        .toList(),
+                    onChanged: (v) => category = v ?? 'Community',
+                  ),
+                  const SizedBox(height: 10),
+                  TextFormField(
+                    controller: bodyCtrl,
+                    minLines: 4,
+                    maxLines: 7,
+                    decoration: const InputDecoration(
+                      labelText: 'Body',
+                      alignLabelWithHint: true,
+                    ),
+                    validator: (v) => v == null || v.trim().isEmpty
+                        ? 'Body is required'
+                        : null,
+                  ),
+                  const SizedBox(height: 14),
+                  const Text(
+                    'Attachment (.doc, .docx, or .pdf only)',
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                  ),
+                  const SizedBox(height: 6),
+                  if (pickedFile != null)
+                    Chip(
+                      avatar: const Icon(Icons.attach_file, size: 16),
+                      label: Text(
+                        pickedFile!.name,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      onDeleted: saving
+                          ? null
+                          : () => setDialogState(() => pickedFile = null),
+                    )
+                  else if (existingAttachment != null &&
+                      !removeExistingAttachment)
+                    Chip(
+                      avatar: const Icon(Icons.attach_file, size: 16),
+                      label: Text(
+                        existingAttachment,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      onDeleted: saving
+                          ? null
+                          : () => setDialogState(
+                                () => removeExistingAttachment = true,
+                              ),
+                    ),
+                  const SizedBox(height: 4),
+                  OutlinedButton.icon(
+                    onPressed: saving
+                        ? null
+                        : () async {
+                            final file = await FilePicker.pickFile(
+                              type: FileType.custom,
+                              allowedExtensions: _allowedAttachmentExtensions,
+                            );
+                            if (file == null) return;
+                            if (!_hasAllowedExtension(file.name)) {
+                              if (ctx.mounted) {
+                                ScaffoldMessenger.of(ctx).showSnackBar(
+                                  const SnackBar(
+                                    content: Text(
+                                      'Only .doc, .docx, and .pdf files are allowed',
+                                    ),
                                   ),
-                                ),
-                              );
+                                );
+                              }
+                              return;
                             }
-                            return;
-                          }
-                          setDialogState(() {
-                            pickedFile = file;
-                            removeExistingAttachment = false;
-                          });
-                        },
-                  icon: const Icon(Icons.upload_file),
-                  label: Text(
-                    pickedFile != null ||
-                            (existingAttachment != null &&
-                                !removeExistingAttachment)
-                        ? 'Change File'
-                        : 'Attach File',
+                            setDialogState(() {
+                              pickedFile = file;
+                              removeExistingAttachment = false;
+                            });
+                          },
+                    icon: const Icon(Icons.upload_file),
+                    label: Text(
+                      pickedFile != null ||
+                              (existingAttachment != null &&
+                                  !removeExistingAttachment)
+                          ? 'Change File'
+                          : 'Attach File',
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
           actions: [
             TextButton(
-              onPressed: saving ? null : () => Navigator.pop(ctx, false),
+              onPressed: saving
+                  ? null
+                  : () async {
+                      if (await confirmDiscard(ctx) && ctx.mounted) {
+                        Navigator.pop(ctx, false);
+                      }
+                    },
               child: const Text('Cancel'),
             ),
             FilledButton(
               onPressed: saving
                   ? null
                   : () async {
-                      if (titleCtrl.text.trim().isEmpty ||
-                          bodyCtrl.text.trim().isEmpty) {
-                        return;
-                      }
+                      if (!formKey.currentState!.validate()) return;
                       setDialogState(() => saving = true);
                       try {
                         Map<String, dynamic> articleData;
@@ -876,6 +888,114 @@ class _MyArticlesScreenState extends State<MyArticlesScreen> {
                           },
                         ),
                 ),
+    );
+  }
+}
+
+/// Displays an attached .doc/.docx/.pdf file with a working Download button.
+class _AttachmentDownloadCard extends StatefulWidget {
+  final UserSession session;
+  final int articleId;
+  final String filename;
+
+  const _AttachmentDownloadCard({
+    required this.session,
+    required this.articleId,
+    required this.filename,
+  });
+
+  @override
+  State<_AttachmentDownloadCard> createState() =>
+      _AttachmentDownloadCardState();
+}
+
+class _AttachmentDownloadCardState extends State<_AttachmentDownloadCard> {
+  bool _downloading = false;
+
+  Future<void> _download() async {
+    setState(() => _downloading = true);
+    try {
+      final bytes = await ApiClient.downloadBytes(
+        '/articles/${widget.articleId}/attachment',
+        token: widget.session.token,
+      );
+      final status = await saveOrDownloadFile(
+        Uint8List.fromList(bytes),
+        widget.filename,
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(status)),
+      );
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.message)),
+      );
+    } finally {
+      if (mounted) setState(() => _downloading = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: NovaColors.paper,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: NovaColors.border),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.description_outlined, color: NovaColors.slate),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'ATTACHED DOCUMENT',
+                  style: TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 1.0,
+                    color: NovaColors.gold,
+                  ),
+                ),
+                Text(
+                  widget.filename,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w600,
+                    color: NovaColors.slate,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          FilledButton.icon(
+            style: FilledButton.styleFrom(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            ),
+            onPressed: _downloading ? null : _download,
+            icon: _downloading
+                ? const SizedBox(
+                    width: 14,
+                    height: 14,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: NovaColors.gold,
+                    ),
+                  )
+                : const Icon(Icons.download_rounded, size: 16),
+            label: Text(_downloading ? 'Saving...' : 'Download'),
+          ),
+        ],
+      ),
     );
   }
 }

@@ -8,6 +8,9 @@ import 'auth_service.dart';
 import 'login_screen.dart';
 
 /// Screen 1: Checks for a saved session on startup and redirects accordingly.
+///
+/// Shows "Connecting..." status text while refreshing `/auth/me`, and offers
+/// Retry / Continue offline actions if the network is unreachable.
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
 
@@ -16,6 +19,10 @@ class SplashScreen extends StatefulWidget {
 }
 
 class _SplashScreenState extends State<SplashScreen> {
+  UserSession? _savedSession;
+  String? _offlineMessage;
+  bool _checking = true;
+
   @override
   void initState() {
     super.initState();
@@ -23,6 +30,11 @@ class _SplashScreenState extends State<SplashScreen> {
   }
 
   Future<void> _checkSession() async {
+    setState(() {
+      _checking = true;
+      _offlineMessage = null;
+    });
+
     final saved = await SessionStorage.load();
     if (!mounted) return;
 
@@ -31,7 +43,8 @@ class _SplashScreenState extends State<SplashScreen> {
       return;
     }
 
-    // Try refreshing role/permissions from the server; keep saved session if offline.
+    _savedSession = saved;
+
     try {
       final refreshed = await AuthService.refreshMe(saved);
       if (!mounted) return;
@@ -43,8 +56,10 @@ class _SplashScreenState extends State<SplashScreen> {
         if (!mounted) return;
         _goToLogin();
       } else {
-        // Offline or temporary server error: continue with cached session.
-        _goToHome(saved);
+        setState(() {
+          _checking = false;
+          _offlineMessage = e.message;
+        });
       }
     }
   }
@@ -77,9 +92,52 @@ class _SplashScreenState extends State<SplashScreen> {
                 fit: BoxFit.contain,
               ),
               const SizedBox(height: 28),
-              const CircularProgressIndicator(
-                color: NovaColors.gold,
-              ),
+              if (_checking) ...[
+                const CircularProgressIndicator(color: NovaColors.gold),
+                const SizedBox(height: 16),
+                Text(
+                  'Connecting...',
+                  style: TextStyle(
+                    color: Colors.white.withValues(alpha: 0.78),
+                    fontSize: 13.5,
+                  ),
+                ),
+              ] else ...[
+                Text(
+                  _offlineMessage ?? 'Unable to reach the server.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: Colors.white.withValues(alpha: 0.85),
+                    fontSize: 14,
+                  ),
+                ),
+                const SizedBox(height: 20),
+                Wrap(
+                  spacing: 12,
+                  runSpacing: 10,
+                  alignment: WrapAlignment.center,
+                  children: [
+                    FilledButton.icon(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: NovaColors.gold,
+                        foregroundColor: NovaColors.slate,
+                      ),
+                      onPressed: _checkSession,
+                      icon: const Icon(Icons.refresh_rounded, size: 18),
+                      label: const Text('Retry'),
+                    ),
+                    if (_savedSession != null)
+                      OutlinedButton(
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: Colors.white,
+                          side: const BorderSide(color: NovaColors.gold),
+                        ),
+                        onPressed: () => _goToHome(_savedSession!),
+                        child: const Text('Continue Offline'),
+                      ),
+                  ],
+                ),
+              ],
             ],
           ),
         ),

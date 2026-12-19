@@ -42,6 +42,8 @@ class UserOut(BaseModel):
     role: str
     is_active: bool
     city: str | None = None
+    phone: str | None = None
+    avatar_url: str | None = None
     created_at: datetime
 
     model_config = {"from_attributes": True}
@@ -131,6 +133,7 @@ class AuditListOut(BaseModel):
 class ProfileUpdate(BaseModel):
     full_name: str | None = Field(default=None, min_length=1, max_length=150)
     city: str | None = Field(default=None, max_length=120)
+    phone: str | None = Field(default=None, max_length=40)
 
 
 class ChangePasswordRequest(BaseModel):
@@ -278,6 +281,8 @@ class BookmarkOut(BaseModel):
     user_id: int
     item_type: str
     item_id: int
+    title: str | None = None
+    subtitle: str | None = None
     created_at: datetime
 
     model_config = {"from_attributes": True}

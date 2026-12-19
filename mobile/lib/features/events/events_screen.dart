@@ -414,6 +414,33 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
   /// Writes (register/cancel) require a live connection and show a clear error otherwise.
   Future<void> _toggleRegistration() async {
     final isRegistered = _event['is_registered'] == true;
+    if (isRegistered) {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Cancel registration?'),
+          content: Text(
+            'Cancel your registration for "${_event['title'] ?? 'this event'}"? Your QR ticket will be removed.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Keep Ticket'),
+            ),
+            OutlinedButton(
+              style: OutlinedButton.styleFrom(
+                foregroundColor: Theme.of(ctx).colorScheme.error,
+                side: BorderSide(color: Theme.of(ctx).colorScheme.error),
+              ),
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Cancel Registration'),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true) return;
+    }
+
     setState(() => _submitting = true);
 
     try {
@@ -661,20 +688,12 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
   }
 }
 
-String _formatDate(String? iso) {
-  if (iso == null) return '';
-  final dt = DateTime.tryParse(iso)?.toLocal();
-  if (dt == null) return iso;
-  final mm = dt.month.toString().padLeft(2, '0');
-  final dd = dt.day.toString().padLeft(2, '0');
-  final hh = dt.hour.toString().padLeft(2, '0');
-  final min = dt.minute.toString().padLeft(2, '0');
-  return '${dt.year}-$mm-$dd $hh:$min';
-}
+String _formatDate(String? iso) => formatHumanDate(iso);
 
 String _formatTime(DateTime? dt) {
   if (dt == null) return '';
-  final hh = dt.hour.toString().padLeft(2, '0');
+  final period = dt.hour >= 12 ? 'PM' : 'AM';
+  final hour12 = dt.hour % 12 == 0 ? 12 : dt.hour % 12;
   final min = dt.minute.toString().padLeft(2, '0');
-  return '$hh:$min';
+  return '$hour12:$min $period';
 }

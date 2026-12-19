@@ -5,8 +5,13 @@ import '../../core/cache_storage.dart';
 import '../../core/session_storage.dart';
 import '../../core/ui_widgets.dart';
 import '../../main.dart';
+import '../articles/articles_screen.dart';
+import '../events/events_screen.dart';
 
 /// Bookmarks screen reachable from Profile (Phase 7B).
+///
+/// Shows real titles/subtitles, opens the article or event on tap, and supports
+/// optimistic delete with an Undo snackbar.
 class BookmarksScreen extends StatefulWidget {
   final UserSession session;
 
@@ -66,14 +71,93 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
     }
   }
 
-  Future<void> _remove(int id) async {
+  Future<void> _openItem(Map<String, dynamic> bm) async {
+    final type = bm['item_type'] as String? ?? '';
+    final itemId = bm['item_id'] as int;
+
+    try {
+      if (type == 'article') {
+        final article = await ApiClient.get(
+          '/articles/$itemId',
+          token: widget.session.token,
+        ) as Map<String, dynamic>;
+        if (!mounted) return;
+        await Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (_) => ArticleDetailScreen(
+              session: widget.session,
+              article: article,
+            ),
+          ),
+        );
+      } else if (type == 'event') {
+        final event = await ApiClient.get(
+          '/events/$itemId',
+          token: widget.session.token,
+        ) as Map<String, dynamic>;
+        if (!mounted) return;
+        await Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (_) => EventDetailScreen(
+              session: widget.session,
+              initialEvent: event,
+            ),
+          ),
+        );
+      }
+      _load();
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.message)),
+      );
+    }
+  }
+
+  Future<void> _removeWithUndo(Map<String, dynamic> target) async {
+    final index = _items.indexWhere((e) => e['id'] == target['id']);
+    if (index == -1) return;
+
+    setState(() => _items.removeAt(index));
+    await CacheStorage.saveBookmarks(widget.session.userId, _items);
+
+    bool undone = false;
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+    final controller = ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          'Removed "${target['title'] ?? '${target['item_type']} #${target['item_id']}'}"',
+        ),
+        action: SnackBarAction(
+          label: 'Undo',
+          textColor: NovaColors.gold,
+          onPressed: () {
+            undone = true;
+            setState(() {
+              _items.insert(index.clamp(0, _items.length), target);
+            });
+            CacheStorage.saveBookmarks(widget.session.userId, _items);
+          },
+        ),
+      ),
+    );
+
+    await controller.closed;
+    if (undone) return;
+
     try {
       await ApiClient.delete(
-        '/bookmarks/$id',
+        '/bookmarks/${target['id']}',
         token: widget.session.token,
       );
-      await _load();
     } on ApiException catch (e) {
+      if (!mounted) return;
+      // Roll back if delete failed on the server.
+      setState(() {
+        _items.insert(index.clamp(0, _items.length), target);
+      });
+      await CacheStorage.saveBookmarks(widget.session.userId, _items);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(e.message)),
@@ -104,13 +188,14 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
                         onRefresh: _load,
                         child: _items.isEmpty
                             ? ListView(
+                                physics: const AlwaysScrollableScrollPhysics(),
                                 children: const [
                                   SizedBox(height: 80),
                                   NovaEmptyState(
                                     icon: Icons.bookmark_border_rounded,
                                     title: 'No bookmarks yet',
                                     message:
-                                        'Tap the bookmark icon on any article or event to save it here for offline viewing.',
+                                        'Tap the bookmark icon on any article or event to save it here.',
                                   ),
                                 ],
                               )
@@ -123,10 +208,15 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
                                       item['item_type'] as String? ?? '';
                                   final isArticle = type == 'article';
                                   final label = isArticle ? 'Article' : 'Event';
+                                  final title = (item['title'] as String?) ??
+                                      '$label #${item['item_id']}';
+                                  final subtitle =
+                                      item['subtitle'] as String? ?? '';
 
                                   return Card(
                                     margin: const EdgeInsets.only(bottom: 10),
                                     child: ListTile(
+                                      onTap: () => _openItem(item),
                                       contentPadding:
                                           const EdgeInsets.symmetric(
                                         horizontal: 14,
@@ -149,18 +239,37 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
                                         ),
                                       ),
                                       title: Text(
-                                        '$label #${item['item_id']}',
+                                        title,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
                                         style: const TextStyle(
                                           fontWeight: FontWeight.bold,
                                           color: NovaColors.slate,
                                         ),
                                       ),
-                                      subtitle: Padding(
-                                        padding: const EdgeInsets.only(top: 4),
-                                        child: NovaBadge(
-                                          label: type.toUpperCase(),
-                                          goldTint: isArticle,
-                                        ),
+                                      subtitle: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          if (subtitle.isNotEmpty) ...[
+                                            const SizedBox(height: 2),
+                                            Text(
+                                              subtitle,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: TextStyle(
+                                                fontSize: 12.5,
+                                                color: NovaColors.slate
+                                                    .withValues(alpha: 0.65),
+                                              ),
+                                            ),
+                                          ],
+                                          const SizedBox(height: 6),
+                                          NovaBadge(
+                                            label: type.toUpperCase(),
+                                            goldTint: isArticle,
+                                          ),
+                                        ],
                                       ),
                                       trailing: IconButton(
                                         tooltip: 'Remove bookmark',
@@ -168,8 +277,7 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
                                           Icons.delete_outline_rounded,
                                           color: NovaColors.slate,
                                         ),
-                                        onPressed: () =>
-                                            _remove(item['id'] as int),
+                                        onPressed: () => _removeWithUndo(item),
                                       ),
                                     ),
                                   );

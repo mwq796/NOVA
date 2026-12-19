@@ -126,41 +126,50 @@ class NovaSearchBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return TextField(
-      controller: controller,
-      onChanged: onChanged,
-      style: const TextStyle(fontSize: 14, color: NovaColors.slate),
-      decoration: InputDecoration(
-        hintText: hintText,
-        hintStyle: TextStyle(color: NovaColors.slate.withValues(alpha: 0.45)),
-        prefixIcon: Icon(
-          Icons.search_rounded,
-          color: NovaColors.slate.withValues(alpha: 0.6),
-          size: 20,
-        ),
-        suffixIcon: controller.text.isNotEmpty
-            ? IconButton(
-                icon: const Icon(Icons.close_rounded, size: 18),
-                onPressed: onClear,
-              )
-            : null,
-        filled: true,
-        fillColor: Colors.white,
-        isDense: true,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: NovaColors.border),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: NovaColors.border),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: NovaColors.gold, width: 1.5),
-        ),
-      ),
+    return ValueListenableBuilder<TextEditingValue>(
+      valueListenable: controller,
+      builder: (context, value, _) {
+        return TextField(
+          controller: controller,
+          onChanged: onChanged,
+          textInputAction: TextInputAction.search,
+          style: const TextStyle(fontSize: 14, color: NovaColors.slate),
+          decoration: InputDecoration(
+            hintText: hintText,
+            hintStyle:
+                TextStyle(color: NovaColors.slate.withValues(alpha: 0.45)),
+            prefixIcon: Icon(
+              Icons.search_rounded,
+              color: NovaColors.slate.withValues(alpha: 0.6),
+              size: 20,
+            ),
+            suffixIcon: value.text.isNotEmpty
+                ? IconButton(
+                    tooltip: 'Clear search',
+                    icon: const Icon(Icons.close_rounded, size: 18),
+                    onPressed: onClear,
+                  )
+                : null,
+            filled: true,
+            fillColor: Colors.white,
+            isDense: true,
+            contentPadding:
+                const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(color: NovaColors.border),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(color: NovaColors.border),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(color: NovaColors.gold, width: 1.5),
+            ),
+          ),
+        );
+      },
     );
   }
 }
@@ -312,4 +321,21 @@ String estimateReadTime(String text) {
       : text.trim().split(RegExp(r'\s+')).length;
   final minutes = (words / 180).ceil().clamp(1, 99);
   return '$minutes min read';
+}
+
+/// Formats an ISO-8601 date string as human-friendly text, e.g. `Sat, 20 Dec · 4:00 PM`.
+String formatHumanDate(String? iso) {
+  if (iso == null || iso.isEmpty) return '';
+  final dt = DateTime.tryParse(iso)?.toLocal();
+  if (dt == null) return iso;
+  const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  const months = [
+    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+  ];
+  final hour24 = dt.hour;
+  final period = hour24 >= 12 ? 'PM' : 'AM';
+  final hour12 = hour24 % 12 == 0 ? 12 : hour24 % 12;
+  final min = dt.minute.toString().padLeft(2, '0');
+  return '${weekdays[dt.weekday - 1]}, ${dt.day} ${months[dt.month - 1]} · $hour12:$min $period';
 }

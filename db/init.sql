@@ -8,6 +8,8 @@ CREATE TABLE IF NOT EXISTS users (
     role VARCHAR(20) NOT NULL DEFAULT 'member' CHECK (role IN ('member', 'sparrow', 'admin')),
     is_active BOOLEAN NOT NULL DEFAULT TRUE,
     city VARCHAR(120),
+    phone VARCHAR(40),
+    avatar_path VARCHAR(255),
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 

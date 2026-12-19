@@ -35,3 +35,6 @@ Thumbs.db
 *.sqlite
 *.sqlite3
 *.db
+
+# Local portable binaries
+tools/

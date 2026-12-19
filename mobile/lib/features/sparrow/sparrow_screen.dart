@@ -4,6 +4,7 @@ import '../../core/api_client.dart';
 import '../../core/session_storage.dart';
 import '../../core/ui_widgets.dart';
 import '../../main.dart';
+import '../auth/auth_service.dart';
 
 /// Screen 8: Sparrow application screen.
 ///
@@ -57,9 +58,16 @@ class _SparrowScreenState extends State<SparrowScreen> {
         '/sparrows/me',
         token: widget.session.token,
       ) as Map<String, dynamic>;
+      if (data['status'] == 'approved' && widget.session.role != 'sparrow') {
+        await AuthService.refreshMe(widget.session);
+      }
       if (!mounted) return;
       setState(() {
         _application = data;
+        if (data['status'] == 'rejected') {
+          _cityController.text = data['city'] as String? ?? '';
+          _motivationController.text = data['motivation'] as String? ?? '';
+        }
         _loading = false;
       });
     } on ApiException catch (e) {
@@ -163,6 +171,7 @@ class _SparrowScreenState extends State<SparrowScreen> {
         backgroundColor: NovaColors.slate,
         onRefresh: _loadMyApplication,
         child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.all(16),
           children: [
             NovaHeroBanner(
@@ -296,12 +305,13 @@ class _SparrowScreenState extends State<SparrowScreen> {
                     const SizedBox(height: 14),
                     TextFormField(
                       controller: _motivationController,
-                      maxLines: 4,
+                      minLines: 4,
+                      maxLines: null,
                       decoration: const InputDecoration(
                         labelText: 'Motivation',
                         hintText: 'Why do you want to become a Sparrow?',
+                        helperText: '2-3 sentences about your reading circle plans',
                         alignLabelWithHint: true,
-                        border: OutlineInputBorder(),
                       ),
                       validator: (v) => v == null || v.trim().isEmpty
                           ? 'Motivation is required'

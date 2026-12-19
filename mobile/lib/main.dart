@@ -1,8 +1,28 @@
 import 'package:flutter/material.dart';
 
+import 'core/api_client.dart';
+import 'core/session_storage.dart';
+import 'features/auth/login_screen.dart';
 import 'features/auth/splash_screen.dart';
 
+final GlobalKey<NavigatorState> rootNavigatorKey = GlobalKey<NavigatorState>();
+final GlobalKey<ScaffoldMessengerState> rootMessengerKey =
+    GlobalKey<ScaffoldMessengerState>();
+
 void main() {
+  // Global 401 handler: clear expired session and return user to LoginScreen.
+  ApiClient.onUnauthorized = () async {
+    await SessionStorage.clear();
+    rootNavigatorKey.currentState?.pushAndRemoveUntil(
+      MaterialPageRoute(builder: (_) => const LoginScreen()),
+      (_) => false,
+    );
+    rootMessengerKey.currentState?.showSnackBar(
+      const SnackBar(
+        content: Text('Session expired, please sign in again.'),
+      ),
+    );
+  };
   runApp(const NovaApp());
 }
 
@@ -22,15 +42,32 @@ class NovaApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Override container colors explicitly so Material seed generation never
+    // leaks off-brand blue/lavender tints into FABs, chips, or banners.
     final colorScheme = ColorScheme.fromSeed(
       seedColor: NovaColors.slate,
       primary: NovaColors.slate,
+      onPrimary: NovaColors.gold,
+      primaryContainer: NovaColors.slate,
+      onPrimaryContainer: NovaColors.gold,
       secondary: NovaColors.gold,
+      onSecondary: NovaColors.slate,
+      secondaryContainer: NovaColors.gold.withValues(alpha: 0.16),
+      onSecondaryContainer: NovaColors.slate,
+      tertiaryContainer: NovaColors.paper,
+      onTertiaryContainer: NovaColors.slate,
       surface: Colors.white,
+      onSurface: NovaColors.slate,
+    );
+
+    final buttonShape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(10),
     );
 
     return MaterialApp(
       title: 'NOVA',
+      navigatorKey: rootNavigatorKey,
+      scaffoldMessengerKey: rootMessengerKey,
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         useMaterial3: true,
@@ -55,20 +92,53 @@ class NovaApp extends StatelessWidget {
             backgroundColor: NovaColors.slate,
             foregroundColor: NovaColors.gold,
             padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 20),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(10),
-            ),
+            shape: buttonShape,
+          ),
+        ),
+        outlinedButtonTheme: OutlinedButtonThemeData(
+          style: OutlinedButton.styleFrom(
+            foregroundColor: NovaColors.slate,
+            side: const BorderSide(color: NovaColors.slate),
+            padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 20),
+            shape: buttonShape,
+          ),
+        ),
+        floatingActionButtonTheme: FloatingActionButtonThemeData(
+          backgroundColor: NovaColors.slate,
+          foregroundColor: NovaColors.gold,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
           ),
         ),
         navigationBarTheme: NavigationBarThemeData(
           backgroundColor: Colors.white,
           indicatorColor: NovaColors.gold.withValues(alpha: 0.25),
+          labelTextStyle: WidgetStateProperty.resolveWith((states) {
+            final isSelected = states.contains(WidgetState.selected);
+            return TextStyle(
+              fontSize: 11.5,
+              fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+              color: isSelected
+                  ? NovaColors.slate
+                  : NovaColors.slate.withValues(alpha: 0.65),
+            );
+          }),
           iconTheme: WidgetStateProperty.resolveWith((states) {
             if (states.contains(WidgetState.selected)) {
               return const IconThemeData(color: NovaColors.slate);
             }
-            return const IconThemeData(color: Colors.black54);
+            return IconThemeData(color: NovaColors.slate.withValues(alpha: 0.55));
           }),
+        ),
+        inputDecorationTheme: InputDecorationTheme(
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(10),
+            borderSide: const BorderSide(color: NovaColors.border),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(10),
+            borderSide: const BorderSide(color: NovaColors.gold, width: 1.5),
+          ),
         ),
       ),
       home: const SplashScreen(),

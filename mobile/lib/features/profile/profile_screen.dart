@@ -11,6 +11,48 @@ import '../bookmarks/bookmarks_screen.dart';
 import 'change_password_screen.dart';
 import 'edit_profile_screen.dart';
 
+/// Translates raw server permission codes into plain labels for end users.
+String _friendlyPermission(String code) {
+  switch (code) {
+    case 'announcement:read':
+      return 'Public announcements';
+    case 'announcement:read_sparrow':
+      return 'Sparrow updates';
+    case 'announcement:manage':
+      return 'Manage announcements';
+    case 'event:read':
+      return 'View events';
+    case 'event:register':
+      return 'Register for events';
+    case 'event:manage':
+      return 'Manage events';
+    case 'event:checkin':
+      return 'Check in attendees';
+    case 'sparrow:apply':
+      return 'Apply as Sparrow';
+    case 'sparrow:review':
+      return 'Review applications';
+    case 'article:read':
+      return 'Read articles';
+    case 'article:write':
+      return 'Write articles';
+    case 'article:review':
+      return 'Review articles';
+    case 'bookmark:manage':
+      return 'Save bookmarks';
+    case 'profile:edit':
+      return 'Edit profile';
+    case 'user:manage':
+      return 'Manage users';
+    case 'dashboard:read':
+      return 'Admin dashboard';
+    case 'audit:read':
+      return 'Audit log';
+    default:
+      return code;
+  }
+}
+
 /// Screen 9: Displays user profile (cache-then-network), role chip, settings list, and logout.
 class ProfileScreen extends StatefulWidget {
   final UserSession session;
@@ -27,6 +69,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
   late String _role;
   late List<String> _permissions;
   String _city = '';
+  String _phone = '';
+  String? _avatarUrl;
   bool _isOffline = false;
 
   @override
@@ -39,7 +83,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
     _loadCacheThenNetwork();
   }
 
-  /// Cache-then-network for user profile (`cache_<userId>_profile`).
   Future<void> _loadCacheThenNetwork() async {
     final cached = await CacheStorage.readProfile(widget.session.userId);
     if (cached != null && mounted) {
@@ -48,6 +91,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
         _email = cached['email'] as String? ?? _email;
         _role = cached['role'] as String? ?? _role;
         _city = cached['city'] as String? ?? '';
+        _phone = cached['phone'] as String? ?? '';
+        _avatarUrl = cached['avatar_url'] as String?;
         if (cached['permissions'] is List) {
           _permissions = List<String>.from(cached['permissions'] as List);
         }
@@ -66,6 +111,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
         'email': user['email'],
         'role': user['role'],
         'city': user['city'],
+        'phone': user['phone'],
+        'avatar_url': user['avatar_url'],
         'permissions': perms,
       });
 
@@ -75,6 +122,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
         _email = user['email'] as String;
         _role = user['role'] as String;
         _city = user['city'] as String? ?? '';
+        _phone = user['phone'] as String? ?? '';
+        _avatarUrl = user['avatar_url'] as String?;
         _permissions = perms;
         _isOffline = false;
       });
@@ -84,7 +133,32 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
-  Future<void> _logout(BuildContext context) async {
+  Future<void> _confirmAndLogout(BuildContext context) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Log out?'),
+        content: const Text(
+          'Your saved offline cache will be cleared from this device.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          OutlinedButton(
+            style: OutlinedButton.styleFrom(
+              foregroundColor: Theme.of(ctx).colorScheme.error,
+              side: BorderSide(color: Theme.of(ctx).colorScheme.error),
+            ),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Log out'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+
     await AuthService.logout();
     if (!context.mounted) return;
     Navigator.of(context).pushAndRemoveUntil(
@@ -96,6 +170,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   Widget build(BuildContext context) {
     final initial = _fullName.isNotEmpty ? _fullName[0].toUpperCase() : '?';
+    final fullAvatarUrl = resolveAvatarUrl(_avatarUrl);
 
     return Column(
       children: [
@@ -106,9 +181,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
             backgroundColor: NovaColors.slate,
             onRefresh: _loadCacheThenNetwork,
             child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.all(16),
               children: [
-                // Branded dark-slate profile header card
                 Container(
                   padding: const EdgeInsets.all(20),
                   decoration: BoxDecoration(
@@ -128,15 +203,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         ),
                         child: CircleAvatar(
                           radius: 26,
-                          backgroundColor: NovaColors.gold.withValues(alpha: 0.2),
-                          child: Text(
-                            initial,
-                            style: const TextStyle(
-                              fontSize: 22,
-                              fontWeight: FontWeight.bold,
-                              color: NovaColors.gold,
-                            ),
-                          ),
+                          backgroundColor:
+                              NovaColors.gold.withValues(alpha: 0.2),
+                          backgroundImage: fullAvatarUrl != null
+                              ? NetworkImage(fullAvatarUrl)
+                              : null,
+                          child: fullAvatarUrl == null
+                              ? Text(
+                                  initial,
+                                  style: const TextStyle(
+                                    fontSize: 22,
+                                    fontWeight: FontWeight.bold,
+                                    color: NovaColors.gold,
+                                  ),
+                                )
+                              : null,
                         ),
                       ),
                       const SizedBox(width: 14),
@@ -146,6 +227,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           children: [
                             Text(
                               _fullName,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
                                 color: Colors.white,
                                 fontSize: 18,
@@ -155,11 +238,39 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             const SizedBox(height: 2),
                             Text(
                               _email,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                 color: Colors.white.withValues(alpha: 0.72),
                                 fontSize: 13,
                               ),
                             ),
+                            if (_phone.isNotEmpty) ...[
+                              const SizedBox(height: 3),
+                              Row(
+                                children: [
+                                  Icon(
+                                    Icons.phone_outlined,
+                                    size: 13,
+                                    color:
+                                        NovaColors.gold.withValues(alpha: 0.9),
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Expanded(
+                                    child: Text(
+                                      _phone,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        color: Colors.white
+                                            .withValues(alpha: 0.8),
+                                        fontSize: 12,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
                             if (_city.isNotEmpty) ...[
                               const SizedBox(height: 4),
                               Row(
@@ -167,14 +278,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                   Icon(
                                     Icons.location_on_outlined,
                                     size: 13,
-                                    color: NovaColors.gold.withValues(alpha: 0.9),
+                                    color:
+                                        NovaColors.gold.withValues(alpha: 0.9),
                                   ),
                                   const SizedBox(width: 4),
-                                  Text(
-                                    _city,
-                                    style: TextStyle(
-                                      color: Colors.white.withValues(alpha: 0.8),
-                                      fontSize: 12,
+                                  Expanded(
+                                    child: Text(
+                                      _city,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        color: Colors.white
+                                            .withValues(alpha: 0.8),
+                                        fontSize: 12,
+                                      ),
                                     ),
                                   ),
                                 ],
@@ -183,13 +300,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           ],
                         ),
                       ),
+                      const SizedBox(width: 8),
                       NovaBadge(label: _role.toUpperCase(), goldTint: true),
                     ],
                   ),
                 ),
                 const SizedBox(height: 16),
-
-                // Grouped account actions menu
                 Card(
                   clipBehavior: Clip.antiAlias,
                   child: Column(
@@ -197,14 +313,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       _ProfileMenuTile(
                         icon: Icons.edit_outlined,
                         title: 'Edit Profile',
-                        subtitle: 'Update your name and city',
+                        subtitle: 'Name, phone number, city, and photo',
                         onTap: () async {
-                          final changed = await Navigator.of(context).push<bool>(
+                          final changed =
+                              await Navigator.of(context).push<bool>(
                             MaterialPageRoute(
                               builder: (_) => EditProfileScreen(
                                 session: widget.session,
                                 currentName: _fullName,
                                 currentCity: _city,
+                                currentPhone: _phone,
+                                currentAvatarUrl: _avatarUrl,
                               ),
                             ),
                           );
@@ -230,7 +349,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       _ProfileMenuTile(
                         icon: Icons.bookmark_outline_rounded,
                         title: 'My Bookmarks',
-                        subtitle: 'Saved articles and events (available offline)',
+                        subtitle: 'Saved articles and events',
                         onTap: () {
                           Navigator.of(context).push(
                             MaterialPageRoute(
@@ -246,14 +365,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         icon: Icons.logout_rounded,
                         title: 'Logout',
                         subtitle: 'Clear session and offline cache',
-                        onTap: () => _logout(context),
+                        destructive: true,
+                        onTap: () => _confirmAndLogout(context),
                       ),
                     ],
                   ),
                 ),
                 const SizedBox(height: 16),
-
-                // Server-enforced permissions overview
                 Card(
                   child: Padding(
                     padding: const EdgeInsets.all(16),
@@ -261,7 +379,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         const Text(
-                          'SERVER PERMISSIONS',
+                          'WHAT YOU CAN DO',
                           style: TextStyle(
                             fontSize: 10.5,
                             fontWeight: FontWeight.w700,
@@ -274,7 +392,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           spacing: 6,
                           runSpacing: 6,
                           children: _permissions
-                              .map((p) => NovaBadge(label: p))
+                              .map((p) =>
+                                  NovaBadge(label: _friendlyPermission(p)))
                               .toList(),
                         ),
                       ],
@@ -295,34 +414,45 @@ class _ProfileMenuTile extends StatelessWidget {
   final String title;
   final String subtitle;
   final VoidCallback onTap;
+  final bool destructive;
 
   const _ProfileMenuTile({
     required this.icon,
     required this.title,
     required this.subtitle,
     required this.onTap,
+    this.destructive = false,
   });
 
   @override
   Widget build(BuildContext context) {
+    final fg =
+        destructive ? Theme.of(context).colorScheme.error : NovaColors.slate;
+
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
       leading: Container(
         width: 38,
         height: 38,
         decoration: BoxDecoration(
-          color: NovaColors.paper,
+          color: destructive
+              ? Theme.of(context).colorScheme.errorContainer
+              : NovaColors.paper,
           borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: NovaColors.border),
+          border: Border.all(
+            color: destructive
+                ? Theme.of(context).colorScheme.error.withValues(alpha: 0.3)
+                : NovaColors.border,
+          ),
         ),
-        child: Icon(icon, size: 20, color: NovaColors.slate),
+        child: Icon(icon, size: 20, color: fg),
       ),
       title: Text(
         title,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 14.5,
           fontWeight: FontWeight.w600,
-          color: NovaColors.slate,
+          color: fg,
         ),
       ),
       subtitle: Text(

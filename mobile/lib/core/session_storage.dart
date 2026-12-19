@@ -91,6 +91,12 @@ class SessionStorage {
       await prefs.remove('cache_${userId}_articles');
       await prefs.remove('cache_${userId}_bookmarks');
       await prefs.remove('cache_${userId}_profile');
+      final ticketPrefix = 'cache_${userId}_ticket_';
+      final ticketKeys =
+          prefs.getKeys().where((k) => k.startsWith(ticketPrefix)).toList();
+      for (final key in ticketKeys) {
+        await prefs.remove(key);
+      }
     }
   }
 }

@@ -80,4 +80,19 @@ class CacheStorage {
       return null;
     }
   }
+
+  static String _ticketKey(int userId, int eventId) =>
+      'cache_${userId}_ticket_$eventId';
+
+  /// Caches an event QR ticket code locally so it works offline at the venue door.
+  static Future<void> saveTicket(int userId, int eventId, String code) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_ticketKey(userId, eventId), code);
+  }
+
+  /// Reads a cached event QR ticket code, or `null` if not cached yet.
+  static Future<String?> readTicket(int userId, int eventId) async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString(_ticketKey(userId, eventId));
+  }
 }

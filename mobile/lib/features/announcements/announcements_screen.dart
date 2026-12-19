@@ -173,12 +173,24 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
                 }
 
                 if (_items.isEmpty) {
-                  return const Padding(
-                    padding: EdgeInsets.only(top: 40),
+                  final q = _searchController.text.trim();
+                  return Padding(
+                    padding: const EdgeInsets.only(top: 40),
                     child: NovaEmptyState(
                       icon: Icons.inbox_outlined,
-                      title: 'No announcements found',
-                      message: 'Pull down to refresh or try another search.',
+                      title: q.isNotEmpty
+                          ? 'No results for "$q"'
+                          : 'No announcements yet',
+                      message: q.isNotEmpty
+                          ? 'Try a different keyword.'
+                          : 'Pull down to refresh.',
+                      onRetry: q.isNotEmpty
+                          ? () {
+                              _searchController.clear();
+                              setState(() => _loading = true);
+                              _loadCacheThenNetwork();
+                            }
+                          : null,
                     ),
                   );
                 }
@@ -365,23 +377,23 @@ class AnnouncementDetailScreen extends StatelessWidget {
                       color: NovaColors.slate.withValues(alpha: 0.55),
                     ),
                     const SizedBox(width: 5),
-                    Text(
-                      createdAt,
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        color: NovaColors.slate.withValues(alpha: 0.6),
-                      ),
-                    ),
-                  ],
-                ),
-                const Divider(height: 28, color: NovaColors.border),
                 Text(
-                  item['body'] as String? ?? '',
-                  style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                        color: NovaColors.slate,
-                        height: 1.65,
-                      ),
+                  createdAt,
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    color: NovaColors.slate.withValues(alpha: 0.6),
+                  ),
                 ),
+              ],
+            ),
+            const Divider(height: 28, color: NovaColors.border),
+            SelectableText(
+              item['body'] as String? ?? '',
+              style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                    color: NovaColors.slate,
+                    height: 1.65,
+                  ),
+            ),
               ],
             ),
           ),
@@ -391,16 +403,7 @@ class AnnouncementDetailScreen extends StatelessWidget {
   }
 }
 
-String _formatDate(String? iso) {
-  if (iso == null) return '';
-  final dt = DateTime.tryParse(iso)?.toLocal();
-  if (dt == null) return iso;
-  final mm = dt.month.toString().padLeft(2, '0');
-  final dd = dt.day.toString().padLeft(2, '0');
-  final hh = dt.hour.toString().padLeft(2, '0');
-  final min = dt.minute.toString().padLeft(2, '0');
-  return '${dt.year}-$mm-$dd $hh:$min';
-}
+String _formatDate(String? iso) => formatHumanDate(iso);
 
 String _formatShortDate(String? iso) {
   if (iso == null) return '';

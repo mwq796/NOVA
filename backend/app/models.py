@@ -26,7 +26,15 @@ class User(Base):
     role = Column(String(20), nullable=False, default="member")
     is_active = Column(Boolean, nullable=False, default=True)
     city = Column(String(120), nullable=True)
+    phone = Column(String(40), nullable=True)
+    avatar_path = Column(String(255), nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+    @property
+    def avatar_url(self) -> str | None:
+        if not self.avatar_path:
+            return None
+        return f"/api/auth/avatars/{self.avatar_path}"
 
 
 class Announcement(Base):
