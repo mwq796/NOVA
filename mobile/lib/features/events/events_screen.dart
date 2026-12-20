@@ -582,12 +582,14 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                           color: NovaColors.slate,
                         ),
                         const SizedBox(width: 10),
-                        Text(
-                          _formatDate(_event['starts_at'] as String?),
-                          style: const TextStyle(
-                            fontSize: 14.5,
-                            fontWeight: FontWeight.w500,
-                            color: NovaColors.slate,
+                        Expanded(
+                          child: Text(
+                            _formatDate(_event['starts_at'] as String?),
+                            style: const TextStyle(
+                              fontSize: 14.5,
+                              fontWeight: FontWeight.w500,
+                              color: NovaColors.slate,
+                            ),
                           ),
                         ),
                       ],

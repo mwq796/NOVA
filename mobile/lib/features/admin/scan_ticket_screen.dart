@@ -177,15 +177,18 @@ class _ScanTicketScreenState extends State<ScanTicketScreen> {
           ),
           const SizedBox(height: 10),
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                'Point camera at ticket QR',
-                style: TextStyle(
-                  fontSize: 12.5,
-                  color: NovaColors.slate.withValues(alpha: 0.65),
+              Expanded(
+                child: Text(
+                  'Point camera at ticket QR',
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    color: NovaColors.slate.withValues(alpha: 0.65),
+                  ),
                 ),
               ),
+              const SizedBox(width: 8),
               Text(
                 'Checked in: $_sessionCheckins',
                 style: const TextStyle(

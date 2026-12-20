@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8"/>
+<style>
+  html, body {
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    background: #FFFFFF;
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+  }
+  svg { display: block; }
+</style>
+</head>
+<body>
+<svg width="1100" height="440" viewBox="0 0 1100 440" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="12" cy="12" r="0.95" fill="#DDD7C8"/>
+    </pattern>
+    <marker id="arr-slate" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#1B232B"/>
+    </marker>
+    <marker id="arr-gold" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#9E7B3B"/>
+    </marker>
+  </defs>
+
+  <!-- NOVA App UI Palette Frame -->
+  <rect width="1100" height="440" fill="#FFFFFF"/>
+  <rect x="20" y="20" width="1060" height="400" fill="#F8F7F4" stroke="#1B232B" stroke-width="1.6"/>
+  <rect x="21" y="74" width="1058" height="298" fill="url(#grid)" opacity="0.8"/>
+
+  <!-- Slate Header + Gold Hairline -->
+  <rect x="20" y="20" width="1060" height="54" fill="#1B232B"/>
+  <rect x="20" y="72" width="1060" height="3" fill="#C5A267"/>
+  <text x="44" y="44" fill="#FFFFFF" font-size="18" font-weight="700" letter-spacing="0.3">Mobile Navigation Flow &amp; Role-Based Shell</text>
+  <text x="44" y="62" fill="#C5A267" font-size="11" font-family="Consolas, monospace">FIG 1.2  •  FLUTTER SCREEN STATE TRANSITIONS  •  MEMBER / SPARROW / ADMIN</text>
+  <rect x="938" y="33" width="120" height="28" rx="4" fill="#1B232B" stroke="#C5A267" stroke-width="1.2"/>
+  <text x="998" y="51" text-anchor="middle" fill="#C5A267" font-size="10.5" font-weight="700" font-family="Consolas, monospace">STATE FLOW</text>
+
+  <!-- Start Node -->
+  <circle cx="52" cy="196" r="8" fill="#1B232B" stroke="#C5A267" stroke-width="2"/>
+  <line x1="60" y1="196" x2="80" y2="196" stroke="#1B232B" stroke-width="1.6" marker-end="url(#arr-slate)"/>
+
+  <!-- State 1: Splash -->
+  <rect x="82" y="122" width="174" height="148" fill="#FFFFFF" stroke="#1B232B" stroke-width="1.5"/>
+  <rect x="82" y="122" width="174" height="4" fill="#C5A267"/>
+  <text x="96" y="143" fill="#9E7B3B" font-size="9.5" font-family="Consolas, monospace">01 • «entry»</text>
+  <text x="96" y="162" fill="#1B232B" font-size="14" font-weight="700">Splash Screen</text>
+  <line x1="82" y1="172" x2="256" y2="172" stroke="#E6E2D8" stroke-width="1"/>
+  <text x="96" y="194" fill="#52606D" font-size="11.5">• Reads saved JWT</text>
+  <text x="96" y="214" fill="#52606D" font-size="11.5">• Calls GET /auth/me</text>
+  <text x="96" y="234" fill="#52606D" font-size="11.5">• Fallback: cache/retry</text>
+  <text x="96" y="256" fill="#9E7B3B" font-size="9.5" font-family="Consolas, monospace">splash_screen.dart</text>
+
+  <!-- State 2: Auth -->
+  <rect x="304" y="122" width="188" height="148" fill="#FFFFFF" stroke="#1B232B" stroke-width="1.5"/>
+  <rect x="304" y="122" width="188" height="4" fill="#C5A267"/>
+  <text x="318" y="143" fill="#9E7B3B" font-size="9.5" font-family="Consolas, monospace">02 • «auth»</text>
+  <text x="318" y="162" fill="#1B232B" font-size="14" font-weight="700">Login / Register</text>
+  <line x1="304" y1="172" x2="492" y2="172" stroke="#E6E2D8" stroke-width="1"/>
+  <text x="318" y="194" fill="#52606D" font-size="11.5">• Email &amp; password form</text>
+  <text x="318" y="214" fill="#52606D" font-size="11.5">• Stores JWT, role &amp; perms</text>
+  <text x="318" y="234" fill="#52606D" font-size="11.5">• Global 401 redirect</text>
+  <text x="318" y="256" fill="#9E7B3B" font-size="9.5" font-family="Consolas, monospace">login / register_screen</text>
+
+  <!-- State 3: Main Shell -->
+  <rect x="542" y="106" width="232" height="184" fill="#FFFFFF" stroke="#1B232B" stroke-width="1.8"/>
+  <rect x="542" y="106" width="232" height="4.5" fill="#1B232B"/>
+  <text x="556" y="127" fill="#9E7B3B" font-size="9.5" font-family="Consolas, monospace">03 • «shell • IndexedStack»</text>
+  <text x="556" y="146" fill="#1B232B" font-size="14" font-weight="700">Main Shell (Pill Nav)</text>
+  <line x1="542" y1="156" x2="774" y2="156" stroke="#E6E2D8" stroke-width="1"/>
+  <text x="556" y="177" fill="#52606D" font-size="11.5">• Tab 1: News (Announcements)</text>
+  <text x="556" y="196" fill="#52606D" font-size="11.5">• Tab 2: Events</text>
+  <text x="556" y="215" fill="#52606D" font-size="11.5">• Tab 3: Articles</text>
+  <text x="556" y="234" fill="#1B232B" font-size="11.5" font-weight="700">• Tab 4: Sparrow OR Admin</text>
+  <text x="556" y="253" fill="#52606D" font-size="11.5">• Tab 5: Profile</text>
+  <text x="556" y="275" fill="#9E7B3B" font-size="9.5" font-family="Consolas, monospace">main_shell.dart</text>
+
+  <!-- State 4: Detail & Sub-screens -->
+  <rect x="824" y="106" width="232" height="184" fill="#FFFFFF" stroke="#1B232B" stroke-width="1.5"/>
+  <rect x="824" y="106" width="232" height="4" fill="#C5A267"/>
+  <text x="838" y="127" fill="#9E7B3B" font-size="9.5" font-family="Consolas, monospace">04 • «routes»</text>
+  <text x="838" y="146" fill="#1B232B" font-size="14" font-weight="700">Detail &amp; Sub-Screens</text>
+  <line x1="824" y1="156" x2="1056" y2="156" stroke="#E6E2D8" stroke-width="1"/>
+  <text x="838" y="177" fill="#52606D" font-size="11.5">• Announcement / Event Detail</text>
+  <text x="838" y="196" fill="#52606D" font-size="11.5">• QR Ticket Pass (My Ticket)</text>
+  <text x="838" y="215" fill="#52606D" font-size="11.5">• Article Reader / My Articles</text>
+  <text x="838" y="234" fill="#52606D" font-size="11.5">• Bookmarks &amp; QR Scanner</text>
+  <text x="838" y="253" fill="#52606D" font-size="11.5">• Edit Profile / Password</text>
+  <text x="838" y="275" fill="#9E7B3B" font-size="9.5" font-family="Consolas, monospace">Navigator.push(...)</text>
+
+  <!-- Primary Arrows -->
+  <line x1="256" y1="196" x2="302" y2="196" stroke="#1B232B" stroke-width="1.6" marker-end="url(#arr-slate)"/>
+  <text x="279" y="187" text-anchor="middle" fill="#52606D" font-size="9" font-family="Consolas, monospace">no JWT</text>
+
+  <line x1="492" y1="196" x2="540" y2="196" stroke="#1B232B" stroke-width="1.6" marker-end="url(#arr-slate)"/>
+  <text x="516" y="187" text-anchor="middle" fill="#52606D" font-size="9" font-family="Consolas, monospace">200 OK</text>
+
+  <line x1="774" y1="196" x2="822" y2="196" stroke="#1B232B" stroke-width="1.6" marker-end="url(#arr-slate)"/>
+  <text x="798" y="187" text-anchor="middle" fill="#52606D" font-size="9" font-family="Consolas, monospace">tap</text>
+
+  <!-- Valid JWT Bypass Arrow -->
+  <polyline points="169,122 169,92 658,92 658,104" fill="none" stroke="#9E7B3B" stroke-width="1.4" stroke-dasharray="5,4" marker-end="url(#arr-gold)"/>
+  <rect x="348" y="83" width="128" height="17" fill="#F8F7F4" stroke="#C5A267" stroke-width="1"/>
+  <text x="412" y="95" text-anchor="middle" fill="#9E7B3B" font-size="9.5" font-weight="700" font-family="Consolas, monospace">valid JWT session</text>
+
+  <!-- Logout / 401 Return Path -->
+  <polyline points="658,290 658,332 398,332 398,272" fill="none" stroke="#1B232B" stroke-width="1.4" stroke-dasharray="4,3" marker-end="url(#arr-slate)"/>
+  <rect x="440" y="322" width="176" height="18" fill="#F8F7F4" stroke="#C9C1B0" stroke-width="1"/>
+  <text x="528" y="335" text-anchor="middle" fill="#1B232B" font-size="9.5" font-weight="700" font-family="Consolas, monospace">logout / 401 → clear cache</text>
+
+  <!-- Footer Bar -->
+  <rect x="20" y="372" width="1060" height="48" fill="#1B232B"/>
+  <line x1="20" y1="372" x2="1080" y2="372" stroke="#C5A267" stroke-width="2"/>
+  <text x="44" y="393" fill="#C5A267" font-size="11.5" font-weight="700">Role-Based Tab Rule:</text>
+  <text x="176" y="393" fill="#FFFFFF" font-size="11.5">Members and Sparrows see the Sparrow tab; Admins see the Admin tab instead (news, events, sparrow review, QR scanner).</text>
+  <text x="44" y="409" fill="#E6E2D8" font-size="10" font-family="Consolas, monospace">IndexedStack keeps scroll and search state alive across tab switches • Logout wipes SessionStorage + CacheStorage.</text>
+</svg>
+</body>
+</html>

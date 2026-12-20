@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8"/>
+<style>
+  html, body {
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    background: #FFFFFF;
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+  }
+  svg { display: block; }
+</style>
+</head>
+<body>
+<svg width="1100" height="620" viewBox="0 0 1100 620" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <!-- Subtle warm paper dot grid -->
+    <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="12" cy="12" r="0.95" fill="#DDD7C8"/>
+    </pattern>
+    <marker id="arr-slate" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#1B232B"/>
+    </marker>
+    <marker id="arr-gold" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#9E7B3B"/>
+    </marker>
+    <marker id="arr-bi-slate" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 10 1.2 L 1 5 L 10 8.8 z" fill="#1B232B"/>
+    </marker>
+  </defs>
+
+  <!-- Canvas & Frame (NOVA App UI Palette: #1B232B Slate, #C5A267 Gold, #F8F7F4 Paper, #E6E2D8 Border) -->
+  <rect width="1100" height="620" fill="#FFFFFF"/>
+  <rect x="20" y="20" width="1060" height="580" fill="#F8F7F4" stroke="#1B232B" stroke-width="1.6"/>
+  <rect x="21" y="76" width="1058" height="476" fill="url(#grid)" opacity="0.8"/>
+
+  <!-- Header Bar -->
+  <rect x="20" y="20" width="1060" height="56" fill="#1B232B"/>
+  <rect x="20" y="74" width="1060" height="3" fill="#C5A267"/>
+  <text x="44" y="45" fill="#FFFFFF" font-size="18.5" font-weight="700" letter-spacing="0.4">NOVA Mobile App Architecture</text>
+  <text x="44" y="64" fill="#C5A267" font-size="11" font-family="Consolas, monospace">FIG 1.1  •  FLUTTER ANDROID LAYERED ARCHITECTURE  •  PRESENTATION / CORE / DATA / API</text>
+  <rect x="928" y="34" width="130" height="28" rx="4" fill="#1B232B" stroke="#C5A267" stroke-width="1.2"/>
+  <text x="993" y="52" text-anchor="middle" fill="#C5A267" font-size="10.5" font-weight="700" font-family="Consolas, monospace">FLUTTER • ANDROID</text>
+
+  <!-- Layer 1: Presentation / UI Layer -->
+  <rect x="44" y="102" width="1012" height="122" fill="#FFFFFF" fill-opacity="0.65" stroke="#C9C1B0" stroke-width="1.2" stroke-dasharray="5,4"/>
+  <rect x="58" y="92" width="218" height="19" fill="#F8F7F4"/>
+  <text x="65" y="105" fill="#1B232B" font-size="10.5" font-weight="700" letter-spacing="0.8" font-family="Consolas, monospace">LAYER 1 • PRESENTATION (UI)</text>
+
+  <!-- UI Feature Cards -->
+  <rect x="64" y="120" width="180" height="88" fill="#FFFFFF" stroke="#1B232B" stroke-width="1.4"/>
+  <rect x="64" y="120" width="180" height="4" fill="#C5A267"/>
+  <text x="76" y="140" fill="#9E7B3B" font-size="9.5" font-family="Consolas, monospace">«auth»</text>
+  <text x="76" y="158" fill="#1B232B" font-size="13.5" font-weight="700">Auth &amp; Onboarding</text>
+  <text x="76" y="177" fill="#52606D" font-size="11">Splash, Login, Register</text>
+  <text x="76" y="194" fill="#52606D" font-size="11">Role-Aware Main Shell</text>
+
+  <rect x="262" y="120" width="180" height="88" fill="#FFFFFF" stroke="#1B232B" stroke-width="1.4"/>
+  <rect x="262" y="120" width="180" height="4" fill="#C5A267"/>
+  <text x="274" y="140" fill="#9E7B3B" font-size="9.5" font-family="Consolas, monospace">«feeds»</text>
+  <text x="274" y="158" fill="#1B232B" font-size="13.5" font-weight="700">News &amp; Events</text>
+  <text x="274" y="177" fill="#52606D" font-size="11">Pinned Feeds + Search</text>
+  <text x="274" y="194" fill="#52606D" font-size="11">RSVP &amp; My QR Ticket</text>
+
+  <rect x="460" y="120" width="180" height="88" fill="#FFFFFF" stroke="#1B232B" stroke-width="1.4"/>
+  <rect x="460" y="120" width="180" height="4" fill="#C5A267"/>
+  <text x="472" y="140" fill="#9E7B3B" font-size="9.5" font-family="Consolas, monospace">«publishing»</text>
+  <text x="472" y="158" fill="#1B232B" font-size="13.5" font-weight="700">Articles &amp; Files</text>
+  <text x="472" y="177" fill="#52606D" font-size="11">Reader, Category Filter</text>
+  <text x="472" y="194" fill="#52606D" font-size="11">My Articles + DOC/PDF</text>
+
+  <rect x="658" y="120" width="180" height="88" fill="#FFFFFF" stroke="#1B232B" stroke-width="1.4"/>
+  <rect x="658" y="120" width="180" height="4" fill="#1B232B"/>
+  <text x="670" y="140" fill="#9E7B3B" font-size="9.5" font-family="Consolas, monospace">«account»</text>
+  <text x="670" y="158" fill="#1B232B" font-size="13.5" font-weight="700">Sparrow &amp; Profile</text>
+  <text x="670" y="177" fill="#52606D" font-size="11">Application Status</text>
+  <text x="670" y="194" fill="#52606D" font-size="11">Edit Profile, Bookmarks</text>
+
+  <rect x="856" y="120" width="180" height="88" fill="#FFFFFF" stroke="#1B232B" stroke-width="1.4"/>
+  <rect x="856" y="120" width="180" height="4" fill="#1B232B"/>
+  <text x="868" y="140" fill="#9E7B3B" font-size="9.5" font-family="Consolas, monospace">«admin role only»</text>
+  <text x="868" y="158" fill="#1B232B" font-size="13.5" font-weight="700">Admin Tools Tab</text>
+  <text x="868" y="177" fill="#52606D" font-size="11">Post News / Events</text>
+  <text x="868" y="194" fill="#52606D" font-size="11">Review &amp; QR Scanner</text>
+
+  <!-- Vertical Connectors: Layer 1 -> Layer 2 -->
+  <line x1="154" y1="208" x2="154" y2="270" stroke="#1B232B" stroke-width="1.3" marker-end="url(#arr-slate)"/>
+  <line x1="352" y1="208" x2="352" y2="270" stroke="#1B232B" stroke-width="1.3" marker-end="url(#arr-slate)"/>
+  <line x1="550" y1="208" x2="550" y2="270" stroke="#1B232B" stroke-width="1.3" marker-end="url(#arr-slate)"/>
+  <line x1="748" y1="208" x2="748" y2="270" stroke="#1B232B" stroke-width="1.3" marker-end="url(#arr-slate)"/>
+  <line x1="946" y1="208" x2="946" y2="270" stroke="#1B232B" stroke-width="1.3" marker-end="url(#arr-slate)"/>
+
+  <!-- Layer 2: Core Services & Device Plugins -->
+  <rect x="44" y="254" width="1012" height="122" fill="#FFFFFF" fill-opacity="0.65" stroke="#C9C1B0" stroke-width="1.2" stroke-dasharray="5,4"/>
+  <rect x="58" y="244" width="276" height="19" fill="#F8F7F4"/>
+  <text x="65" y="257" fill="#1B232B" font-size="10.5" font-weight="700" letter-spacing="0.8" font-family="Consolas, monospace">LAYER 2 • CORE SERVICES &amp; PLUGINS</text>
+
+  <rect x="64" y="272" width="224" height="88" fill="#FFFFFF" stroke="#1B232B" stroke-width="1.5"/>
+  <rect x="64" y="272" width="224" height="4" fill="#1B232B"/>
+  <text x="78" y="292" fill="#9E7B3B" font-size="9.5" font-family="Consolas, monospace">«networking»</text>
+  <text x="78" y="310" fill="#1B232B" font-size="13.5" font-weight="700">ApiClient (http)</text>
+  <text x="78" y="329" fill="#52606D" font-size="11">Bearer JWT header injection</text>
+  <text x="78" y="346" fill="#52606D" font-size="11">Global 401 handler + uploads</text>
+
+  <rect x="308" y="272" width="224" height="88" fill="#FFFFFF" stroke="#1B232B" stroke-width="1.5"/>
+  <rect x="308" y="272" width="224" height="4" fill="#C5A267"/>
+  <text x="322" y="292" fill="#9E7B3B" font-size="9.5" font-family="Consolas, monospace">«auth &amp; rbac»</text>
+  <text x="322" y="310" fill="#1B232B" font-size="13.5" font-weight="700">SessionStorage</text>
+  <text x="322" y="329" fill="#52606D" font-size="11">Stores token, role &amp; permissions</text>
+  <text x="322" y="346" fill="#52606D" font-size="11">Wipes cache cleanly on logout</text>
+
+  <rect x="552" y="272" width="224" height="88" fill="#FFFFFF" stroke="#1B232B" stroke-width="1.5"/>
+  <rect x="552" y="272" width="224" height="4" fill="#C5A267"/>
+  <text x="566" y="292" fill="#9E7B3B" font-size="9.5" font-family="Consolas, monospace">«offline strategy»</text>
+  <text x="566" y="310" fill="#1B232B" font-size="13.5" font-weight="700">CacheStorage</text>
+  <text x="566" y="329" fill="#52606D" font-size="11">Cache-then-network pattern</text>
+  <text x="566" y="346" fill="#52606D" font-size="11">Per-user keys + offline banner</text>
+
+  <rect x="796" y="272" width="240" height="88" fill="#FFFFFF" stroke="#1B232B" stroke-width="1.5"/>
+  <rect x="796" y="272" width="240" height="4" fill="#1B232B"/>
+  <text x="810" y="292" fill="#9E7B3B" font-size="9.5" font-family="Consolas, monospace">«device capabilities»</text>
+  <text x="810" y="310" fill="#1B232B" font-size="13.5" font-weight="700">QR &amp; File Modules</text>
+  <text x="810" y="329" fill="#52606D" font-size="11">qr_flutter • mobile_scanner</text>
+  <text x="810" y="346" fill="#52606D" font-size="11">file_picker (.doc / .docx / .pdf)</text>
+
+  <!-- Layer 3: External / Persistence -->
+  <rect x="44" y="408" width="1012" height="122" fill="#FFFFFF" fill-opacity="0.65" stroke="#C9C1B0" stroke-width="1.2" stroke-dasharray="5,4"/>
+  <rect x="58" y="398" width="286" height="19" fill="#F8F7F4"/>
+  <text x="65" y="411" fill="#1B232B" font-size="10.5" font-weight="700" letter-spacing="0.8" font-family="Consolas, monospace">LAYER 3 • DATA, STORAGE &amp; HARDWARE</text>
+
+  <!-- Vertical Connectors: Layer 2 -> Layer 3 (drawn cleanly over zone frame) -->
+  <line x1="176" y1="360" x2="176" y2="424" stroke="#1B232B" stroke-width="1.5" marker-start="url(#arr-bi-slate)" marker-end="url(#arr-slate)"/>
+  <rect x="114" y="381" width="124" height="18" fill="#F8F7F4" stroke="#E6E2D8" stroke-width="1"/>
+  <text x="176" y="393" text-anchor="middle" fill="#1B232B" font-size="9.5" font-weight="700" font-family="Consolas, monospace">HTTPS / JSON API</text>
+
+  <line x1="542" y1="360" x2="542" y2="424" stroke="#9E7B3B" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#arr-gold)"/>
+  <rect x="466" y="381" width="152" height="18" fill="#F8F7F4" stroke="#C5A267" stroke-width="1"/>
+  <text x="542" y="393" text-anchor="middle" fill="#9E7B3B" font-size="9.5" font-weight="700" font-family="Consolas, monospace">Read / Write Local JSON</text>
+
+  <line x1="916" y1="360" x2="916" y2="424" stroke="#1B232B" stroke-width="1.4" marker-end="url(#arr-slate)"/>
+  <rect x="854" y="381" width="124" height="18" fill="#F8F7F4" stroke="#E6E2D8" stroke-width="1"/>
+  <text x="916" y="393" text-anchor="middle" fill="#1B232B" font-size="9.5" font-weight="700" font-family="Consolas, monospace">OS Hardware APIs</text>
+
+  <!-- Remote FastAPI Backend -->
+  <rect x="64" y="426" width="290" height="86" fill="#1B232B" stroke="#1B232B" stroke-width="1.6"/>
+  <rect x="64" y="426" width="290" height="4" fill="#C5A267"/>
+  <text x="80" y="447" fill="#C5A267" font-size="9.5" font-family="Consolas, monospace">«remote rest backend • /api/*»</text>
+  <text x="80" y="467" fill="#FFFFFF" font-size="14" font-weight="700">NOVA FastAPI Server</text>
+  <text x="80" y="486" fill="#E6E2D8" font-size="11">Auth, Feeds, Events, Articles, QR Check-in</text>
+  <text x="80" y="502" fill="#C5A267" font-size="10" font-family="Consolas, monospace">PostgreSQL 16 + Optional Redis 7</text>
+
+  <!-- SharedPreferences -->
+  <rect x="384" y="426" width="320" height="86" fill="#FFFFFF" stroke="#C5A267" stroke-width="1.5"/>
+  <rect x="384" y="426" width="320" height="4" fill="#C5A267"/>
+  <text x="400" y="447" fill="#9E7B3B" font-size="9.5" font-family="Consolas, monospace">«on-device persistence»</text>
+  <text x="400" y="467" fill="#1B232B" font-size="14" font-weight="700">SharedPreferences Cache</text>
+  <text x="400" y="486" fill="#52606D" font-size="11">JWT, profile, announcements, events,</text>
+  <text x="400" y="502" fill="#52606D" font-size="11">articles &amp; bookmarks (isolated per user ID)</text>
+
+  <!-- Android OS Hardware -->
+  <rect x="734" y="426" width="302" height="86" fill="#FFFFFF" stroke="#1B232B" stroke-width="1.4"/>
+  <rect x="734" y="426" width="302" height="4" fill="#1B232B"/>
+  <text x="750" y="447" fill="#9E7B3B" font-size="9.5" font-family="Consolas, monospace">«android platform»</text>
+  <text x="750" y="467" fill="#1B232B" font-size="14" font-weight="700">Device Camera &amp; Files</text>
+  <text x="750" y="486" fill="#52606D" font-size="11">CAMERA permission for QR ticket scan</text>
+  <text x="750" y="502" fill="#52606D" font-size="11">Storage access for article attachments</text>
+
+  <!-- Bottom Legend Bar -->
+  <rect x="20" y="552" width="1060" height="48" fill="#1B232B"/>
+  <line x1="20" y1="552" x2="1080" y2="552" stroke="#C5A267" stroke-width="2"/>
+
+  <line x1="46" y1="576" x2="84" y2="576" stroke="#FFFFFF" stroke-width="1.6"/>
+  <text x="94" y="580" fill="#E6E2D8" font-size="11">Runtime / API Call Path</text>
+
+  <line x1="256" y1="576" x2="294" y2="576" stroke="#C5A267" stroke-width="1.6" stroke-dasharray="5,3"/>
+  <text x="304" y="580" fill="#E6E2D8" font-size="11">Offline Cache Read / Write</text>
+
+  <rect x="492" y="568" width="20" height="16" fill="#FFFFFF" stroke="#C5A267" stroke-width="1.4"/>
+  <text x="520" y="580" fill="#E6E2D8" font-size="11">Flutter Module / Storage</text>
+
+  <rect x="698" y="568" width="20" height="16" fill="#1B232B" stroke="#C5A267" stroke-width="1.4"/>
+  <text x="726" y="580" fill="#E6E2D8" font-size="11">Remote API Service</text>
+
+  <text x="1056" y="580" text-anchor="end" fill="#C5A267" font-size="10.5" font-family="Consolas, monospace">PALETTE: #1B232B • #C5A267 • #F8F7F4</text>
+</svg>
+</body>
+</html>
